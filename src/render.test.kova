@@ -1,0 +1,50 @@
+import std::testing
+import std
+
+test "single pass interpolation and escaping" {
+    var fields = Map<String, String>.new()
+    fields->put("title", "<'&\">{{content}}")
+    let html: String = substitute("<b>{{title}}</b>{{content}}", fields, "<i>{{title}}</i>")
+    testing::expect(html == "<b>&lt;&#39;&amp;&quot;&gt;{{content}}</b><i>{{title}}</i>")
+}
+
+test "ancestor order and missing locales" (sim: testing::World) {
+    let io: std::Io = sim.io()
+    try write_file("site/pages/template.html.md", "{{content}}", io)
+    try write_file("site/pages/a/template.html.md", "{{content}}", io)
+    try write_file("site/pages/a/b/page.html.md", "# Page", io)
+    let project = try Project.open("site", io)
+    let layers: List<String> = project.layers("a/b/page.html.md", "ru")
+    testing::expect(layers.len() == 3)
+    testing::expect(layers[1] == "ru/a/template.html.md")
+    testing::expect(layers[2] == "ru/template.html.md")
+    testing::expect(project.layers("a/b/page.html.md", "en").len() == 0)
+    testing::expect(project.route("a/b/page.html.md", "ru") == "a/b/page/")
+    testing::expect(project.route("a/b/index.html.md", "en") == "en/a/b/")
+    testing::expect(project.route("index.html.md", "ru") == "")
+    testing::expect(url_path("a/тест/") == "/a/%D1%82%D0%B5%D1%81%D1%82/")
+}
+
+test "source fingerprints, transformations and stale translations" (sim: testing::World) {
+    let io: std::Io = sim.io()
+    try write_file("a/servakov.json", """{"languages":["de"]}""", io)
+    let raw = "<!-- AI: quote -->\n{цитата}Мир{/цитата}"
+    try write_file("a/pages/index.html.md", raw, io)
+    let pending = try Project.open("a", io)
+    testing::expect(pending.jobs[0].status == "transform")
+    testing::expect(pending.jobs[0].missing.contains("цитата"))
+    testing::expect(pending.jobs[1].status == "translate")
+    let stamp: String = pending.jobs[0].stamp
+    try write_file("a/generated/components/цитата.html", "<q>{{content}}</q>", io)
+    try write_file("a/generated/de/index.html.md", "${stamp}\nWelt", io)
+    try write_file("a/generated/ru/index.html.md", "${stamp}\n{{source}}", io)
+    let ready = try Project.open("a", io)
+    try ready.validate(true, io)
+    testing::expect(ready.parts.at("de/index.html.md").doc.clean() == "Welt\n")
+    testing::expect(ready.parts.at("ru/index.html.md").doc.clean() == "Мир\n")
+    try write_file("a/pages/index.html.md", "Привет", io)
+    let changed = try Project.open("a", io)
+    testing::expect(changed.validate(true, io).error != null)
+    testing::expect(!changed.parts.contains("de/index.html.md"))
+    testing::expect(changed.parts.at("ru/index.html.md").doc.clean() == "Привет\n")
+}

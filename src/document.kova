@@ -1,0 +1,210 @@
+import std
+import std::json
+import std::serde
+import std::unicode
+import std::utf8
+
+fn block_name(name: String) bool {
+    var first = true
+    for cp in utf8::code_points(name) {
+        if (
+            !unicode::is_letter(cp)
+            && (first || (!unicode::is_digit(cp) && cp != u32('_') && cp != u32('-')))
+        ) {
+            return false
+        }
+        first = false
+    }
+    return !first
+}
+
+struct Token {
+    kind: String,
+    value: String,
+}
+
+struct Document {
+    yaml: String = "",
+    tokens: List<Token> = List<Token>.new(),
+    notes: List<String> = List<String>.new(),
+    blocks: Set<String> = Set<String>.new(),
+}
+
+// Skip inline code, fenced samples and escaped punctuation before looking for tags.
+fn run_length(s: String, mark: u8) usize {
+    var count: usize = 0
+    for b in s.bytes() {
+        if b != mark {
+            break
+        }
+        count += 1
+    }
+    return count
+}
+
+fn code_end(text: String, at: usize) usize {
+    let n: usize = run_length(text[at..], text[at])
+    let line: usize = text[..<at].last_index_of("\n") ?? 0
+    let fence: bool = n >= 3 && text[line..<at].trim().len() == 0
+    if fence {
+        var offset: usize = at + n
+        for let br = text[offset..].index_of("\n") {
+            offset += br + 1
+            let rest: String = text[offset..]
+            let cut: usize = rest.index_of("\n") ?? rest.len()
+            let end: String = rest[..<cut].trim()
+            if end.len() >= n && run_length(end, text[at]) == end.len() {
+                return offset + cut
+            }
+        }
+        return text.len()
+    }
+    if text[at] == '`' {
+        var offset: usize = at + n
+        for let next = text[offset..].index_of("`") {
+            offset += next
+            let width: usize = run_length(text[offset..], '`')
+            offset += width
+            if width == n {
+                return offset
+            }
+        }
+    }
+    return at + n
+}
+
+fn (doc: mut Document)->literal(value: String) {
+    if value.len() > 0 {
+        doc.tokens->push(Token{ kind: "text", value: value.clone() })
+    }
+}
+
+fn Document.parse(raw: String, file: String, io: std::Io) Document!std::IoError {
+    var doc = Document{ .. }
+    let text: String = raw.trim_prefix("\xef\xbb\xbf").replace_all("\r\n", "\n")
+    var at: usize = 0
+    if text.starts_with("---\n") {
+        var closed = false
+        at = 4
+        for line in text[4..].lines() {
+            if line.trim_end() == "---" || line.trim_end() == "..." {
+                doc.yaml = text[4..<at].clone()
+                at += line.len()
+                closed = true
+                break
+            }
+            at += line.len() + 1
+        }
+        if !closed {
+            return invalid("${file}: unclosed YAML front matter", io)
+        }
+    }
+    var start: usize = at
+    var stack = List<String>.new()
+    for at < text.len() {
+        let rest: String = text[at..]
+        if rest[0] == '\\' && rest.len() > 1 {
+            at += 2
+            continue
+        }
+        if rest[0] == '`' || rest.starts_with("~~~") {
+            at = code_end(text, at)
+            continue
+        }
+        if rest.starts_with("<!--") {
+            let close: ?usize = rest[4..].index_of("-->")
+            if close == null {
+                return invalid("${file}: unclosed comment", io)
+            }
+            doc->literal(text[start..<at])
+            let note: String = rest[4..<(4 + close)].trim()
+            if note.len() > 0 {
+                doc.notes->push(note.clone())
+            }
+            at += close + 7
+            start = at
+            continue
+        }
+        if rest.starts_with("{{") {
+            let end: ?usize = rest.index_of("}}")
+            if end != null {
+                at += end + 2
+                continue
+            }
+        }
+        if rest[0] == '{' {
+            let cut: ?usize = rest[1..].index_of("}")
+            if cut != null {
+                let tag: String = rest[1..<(1 + cut)]
+                let name: String = tag.trim_prefix("/")
+                if block_name(name) {
+                    doc->literal(text[start..<at])
+                    if tag.starts_with("/") {
+                        let top: ?String = stack->pop()
+                        if top == null || top != name {
+                            return invalid("${file}: unexpected {/${name}}", io)
+                        }
+                        doc.tokens->push(Token{ kind: "end", value: name.clone() })
+                    } else {
+                        if stack.len() >= 64 {
+                            return invalid("${file}: too many nested blocks", io)
+                        }
+                        stack->push(name.clone())
+                        doc.blocks->add(name.clone())
+                        doc.tokens->push(Token{ kind: "start", value: name.clone() })
+                    }
+                    at += cut + 2
+                    start = at
+                    continue
+                }
+            }
+        }
+        at += 1
+    }
+    let missing: ?String = stack.get_last()
+    if missing != null {
+        return invalid("${file}: missing {/${missing}}", io)
+    }
+    doc->literal(text[start..])
+    return doc
+}
+
+fn (doc: Document).clean() String {
+    var md = ""
+    for token in doc.tokens {
+        if token.kind == "text" {
+            md->append(token.value)
+        }
+    }
+    // Drop empty lines left by directives, preserving the first line's indentation.
+    var start: usize = 0
+    for line in md.lines() {
+        if line.trim().len() > 0 {
+            return "${md[start..].trim_end()}\n"
+        }
+        start += line.len() + 1
+    }
+    return ""
+}
+
+// BaseLoader keeps YAML scalars as text (including dates, "on", "no", etc.).
+const YAML_READER: String = """
+    import json, sys, yaml
+    fields = yaml.load(sys.stdin, Loader=yaml.BaseLoader)
+    if not isinstance(fields, dict): sys.exit("expected a YAML mapping")
+    print(json.dumps({k: v if isinstance(v, str) else json.dumps(v, ensure_ascii=False) for k, v in fields.items()}))
+    """
+
+fn (doc: Document).metadata(io: std::Io) Map<String, String>!std::IoError {
+    if doc.yaml.trim().len() == 0 {
+        return Map<String, String>.new()
+    }
+    let data: String = try tool("python3", ["-I", "-c", YAML_READER], doc.yaml, io)
+    let fields: Map<String, String>!serde::DocumentError = json::deserialize<Map<String, String>>(
+        own data,
+    )
+    if fields.error != null {
+        return invalid("YAML: ${fields.error}", io)
+    }
+    return fields
+}

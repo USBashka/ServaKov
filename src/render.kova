@@ -1,0 +1,219 @@
+import std
+import std::path
+import std::serde
+
+struct Page implements serde::Serialize, serde::Deserialize {
+    title: String #key("title"),
+    description: String #key("description"),
+    html: String #key("html"),
+    md: String #key("md"),
+}
+
+const DEFAULT_STYLE: String = """
+    :root{font:18px/1.65 system-ui;color:#192524;background:#fafbf8}
+    body{max-width:48rem;margin:auto;padding:3rem 5%}img{max-width:100%}
+    a{color:#17665b}pre{overflow:auto;padding:1rem;background:#e9efed}
+    """
+
+fn escape_html(s: String) String {
+    return (
+        s
+        .replace_all("&", "&amp;")
+        .replace_all("<", "&lt;")
+        .replace_all(">", "&gt;")
+        .replace_all("\"", "&quot;")
+        .replace_all("'", "&#39;")
+    )
+}
+
+// The slot is trusted rendered HTML. All other fields are text. Expand exactly once.
+fn substitute(pattern: String, fields: Map<String, String>, slot: String) String {
+    var out = ""
+    var offset: usize = 0
+    for let pair = pattern[offset..].cut("{{") {
+        let rest: ?std::Cut = pair.after.cut("}}")
+        if rest == null {
+            break
+        }
+        let key: String = rest.before.trim()
+        out->append(pair.before)
+        if key == "content" {
+            out->append(slot)
+        } else {
+            out->append(escape_html(fields.get(key) ?? ""))
+        }
+        offset = pattern.len() - rest.after.len()
+    }
+    out->append(pattern[offset..])
+    return out
+}
+
+fn markdown(text: String, io: std::Io) String!std::IoError {
+    if text.trim().len() == 0 {
+        return ""
+    }
+    return try tool(
+        "pandoc",
+        [
+            "--from=commonmark_x-smart-yaml_metadata_block-attributes-tex_math_dollars",
+            "--to=html5",
+            "--wrap=none",
+            "--sandbox",
+        ],
+        text,
+        io,
+    )
+}
+
+struct Fragment {
+    source: String = "",
+    nodes: Map<String, String> = Map<String, String>.new(),
+}
+
+fn (f: mut Fragment)->insert(node: String) {
+    let marker = "<div data-servakov=\"${f.nodes.len()}-${digest(node)}\"></div>"
+    f.source->append("\n\n${marker}\n\n")
+    f.nodes->put(own marker, node.clone())
+}
+
+fn (f: Fragment).render(io: std::Io) String!std::IoError {
+    var html: String = try markdown(f.source, io)
+    for entry in f.nodes.entries() {
+        html = html.replace_all(entry.key, entry.value)
+    }
+    return html
+}
+
+fn (p: Project).render_layer(
+    doc: Document,
+    vars: Map<String, String>,
+    body: ?String,
+    io: std::Io,
+) String!std::IoError {
+    var parents = List<Fragment>.new()
+    var current = Fragment{ .. }
+    let marker = "<div data-servakov=\"content\"></div>"
+    for token in doc.tokens {
+        if token.kind == "text" {
+            if body == null {
+                current.source->append(token.value)
+            } else {
+                current.source->append(substitute(token.value, vars, marker))
+            }
+        } else if token.kind == "start" {
+            parents->push(own current)
+            current = Fragment{ .. }
+        } else {
+            let child: String = try current.render(io)
+            let comp: ?Component = p.components.get(token.value)
+            let parent: ?Fragment = parents->pop()
+            if parent == null {
+                return invalid("unexpected closing tag", io)
+            }
+            current = own parent
+            if comp != null {
+                current->insert(substitute(comp.html, vars, child))
+            } else {
+                current->insert(child)
+            }
+        }
+    }
+    let html: String = try current.render(io)
+    if body != null {
+        // An instruction-only template can still preview its children before generation.
+        if html.trim().len() == 0 && doc.notes.len() > 0 {
+            return body.clone()
+        }
+        if html.count(marker) != 1 {
+            return invalid("template.html.md needs exactly one {{content}}", io)
+        }
+        return html.replace_all(marker, body)
+    }
+    return html
+}
+
+fn first_heading(md: String, file: String) String {
+    for line in md.lines() {
+        if line.starts_with("# ") {
+            return line[2..].trim().clone()
+        }
+    }
+    return path::basename(file).trim_suffix(".html.md").clone()
+}
+
+fn (p: Project).render_page(
+    layers: []String,
+    lang: String,
+    links: Map<String, String>,
+    io: std::Io,
+) Page!std::IoError {
+    let page: Part = p.parts.at(layers[0])
+    let clean: String = page.doc.clean()
+    let url: String = links.at(lang)
+    var fields = Map<String, String>.new()
+    var names = Set<String>.new()
+    // Page fields override those of the nearest directory, then its parents.
+    for key in layers {
+        let part: Part = p.parts.at(key)
+        let meta: Map<String, String>!std::IoError = part.doc.metadata(io)
+        if meta.error != null {
+            return invalid("${key}: invalid front matter", io)
+        }
+        for item in meta.entries() {
+            if !fields.contains("meta.${item.key}") {
+                fields->put("meta.${item.key}", item.value.clone())
+            }
+        }
+        for block in part.doc.blocks.items() {
+            names->add(block.clone())
+        }
+    }
+    let heading: String = first_heading(clean, page.file)
+    let title: String = (fields.get("meta.title") ?? heading).clone()
+    let description: String = (fields.get("meta.description") ?? "").clone()
+    fields->put("title", title.clone())
+    fields->put("description", description.clone())
+    fields->put("site", p.config.title.clone())
+    fields->put("lang", lang.clone())
+    fields->put("url", url.clone())
+    fields->put("home", "/${p.prefix(lang)}")
+    fields->put("md_url", "${url}index.md")
+
+    var head = """
+        <!doctype html>
+        <html lang="${lang}">
+        <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>${escape_html(title)}</title>
+        <meta name="description" content="${escape_html(description)}">
+        <link rel="alternate" type="text/markdown" href="${url}index.md">
+
+        """
+    for pair in links.entries() {
+        fields->put("url.${pair.key}", pair.value.clone())
+        head->append("<link rel=\"alternate\" hreflang=\"${pair.key}\" href=\"${pair.value}\">\n")
+    }
+    if try optional_file("${p.root}/public/style.css", io) != null {
+        head->append("<link rel=\"stylesheet\" href=\"/style.css\">\n")
+    } else {
+        head->append("<style>${DEFAULT_STYLE}</style>\n")
+    }
+    for name in names.items() {
+        let comp: ?Component = p.components.get(name)
+        if comp != null {
+            if comp.css.len() > 0 {
+                head->append("<link rel=\"stylesheet\" href=\"/_components/${name}.css\">\n")
+            }
+            if comp.js.len() > 0 {
+                head->append("<script defer src=\"/_components/${name}.js\"></script>\n")
+            }
+        }
+    }
+    var body: String = try p.render_layer(page.doc, fields, null, io)
+    for i in 1..<layers.len() {
+        body = try p.render_layer(p.parts.at(layers[i]).doc, fields, body, io)
+    }
+    let html = "${head}</head>\n<body>\n${body}\n</body>\n</html>\n"
+    return Page{ title: own title, description: own description, html: own html, md: own clean }
+}

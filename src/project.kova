@@ -1,0 +1,236 @@
+import std
+import std::fs
+import std::http
+import std::json
+import std::path
+import std::serde
+import std::stderr
+
+struct Config implements serde::Deserialize, serde::Serialize {
+    title: String = "ServaKov" #key("title"),
+    lang: String = "ru" #key("lang"),
+    languages: List<String> = List<String>.new() #key("languages"),
+    base_url: String = "" #key("base_url"),
+}
+
+struct Job implements serde::Serialize {
+    source: String #key("source"),
+    target: String #key("target"),
+    lang: String #key("lang"),
+    status: String #key("status"),
+    stamp: String #key("stamp"),
+    instructions: List<String> #key("instructions"),
+    blocks: Set<String> #key("blocks"),
+    missing: Set<String> #key("missing_components"),
+}
+
+struct Part {
+    file: String,
+    hash: String,
+    doc: Document,
+}
+
+struct Component {
+    html: String,
+    css: String,
+    js: String,
+}
+
+struct Project {
+    root: String,
+    config: Config,
+    langs: Set<String>,
+    jobs: List<Job> = List<Job>.new(),
+    parts: Map<String, Part> = Map<String, Part>.new(),
+    components: Map<String, Component> = Map<String, Component>.new(),
+    sources: Set<String> = Set<String>.new(),
+}
+
+fn Project.open(root: String, io: std::Io) Project!std::IoError {
+    let conf: ?String = try optional_file("${root}/servakov.json", io)
+    let parsed: Config!serde::DocumentError = json::deserialize_strict<Config>(
+        (own conf ?? "{}").clone(),
+    )
+    if parsed.error != null {
+        return invalid("servakov.json: ${parsed.error}", io)
+    }
+    if parsed.base_url.len() > 0 {
+        let url: http::Url!std::IoError = http::Url.parse(parsed.base_url)
+        if (
+            url.error != null
+            || url.query() != null
+            || url.fragment() != null
+            || (url.path() != "" && url.path() != "/")
+        ) {
+            return invalid("base_url must be an HTTP(S) origin, e.g. https://example.org", io)
+        }
+    }
+    if try fs::stat("${root}/pages", io) == null {
+        return invalid("no pages/ under ${root}. Use servakov init DIR", io)
+    }
+    var langs = Set<String>.new()
+    langs->add(parsed.lang.clone())
+    for lang in parsed.languages {
+        langs->add(lang.clone())
+    }
+    for lang in langs.items() {
+        if !name_ok(lang) {
+            return invalid("bad language: ${lang}", io)
+        }
+    }
+    var p = Project{ root: root.clone(), config: own parsed, langs: own langs, .. }
+    for file in try files_under("${root}/pages", io) {
+        if file.ends_with(".html.md") {
+            p.sources->add(file.clone())
+            let raw: String = try read_file("${root}/pages/${file}", io)
+            let original = try Document.parse(raw, file, io)
+            let stamp = "<!-- servakov: ${digest(raw)} -->"
+            for lang in p.langs.clone().items() {
+                try p->resolve(file, lang, stamp, original, io)
+            }
+        }
+    }
+    return p
+}
+
+// A sidecar is tied to the original bytes. Never apply an old translation to new prose.
+fn (p: mut Project)->resolve(
+    file: String,
+    lang: String,
+    stamp: String,
+    original: Document,
+    io: std::Io,
+) !std::IoError {
+    let target = "generated/${lang}/${file}"
+    let side: ?String = try optional_file("${p.root}/${target}", io)
+    let primary: bool = lang == p.config.lang
+    var status = "ready"
+    var doc: Document = original.clone()
+    var key: String = stamp.clone()
+    if side != null {
+        let header: ?std::Cut = side.cut("\n")
+        if (
+            header == null
+            || header.before.trim_end() != stamp
+            || header.after.trim().len() == 0
+            || (!primary && header.after.trim() == "{{source}}")
+        ) {
+            status = "stale"
+        } else {
+            key->append(digest(side))
+            if !primary || header.after.trim() != "{{source}}" {
+                doc = try Document.parse(header.after, target, io)
+            }
+        }
+    } else if !primary {
+        status = "translate"
+    } else if original.notes.len() > 0 {
+        status = "transform"
+    }
+
+    var missing = Set<String>.new()
+    for name in doc.blocks.items() {
+        if !p.components.contains(name) {
+            let base = "${p.root}/generated/components/${name}"
+            let html: ?String = try optional_file("${base}.html", io)
+            if html == null {
+                missing->add(name.clone())
+                continue
+            }
+            let css: ?String = try optional_file("${base}.css", io)
+            let js: ?String = try optional_file("${base}.js", io)
+            p.components->put(
+                name.clone(),
+                Component{
+                    html: html.clone(),
+                    css: (own css ?? "").clone(),
+                    js: (own js ?? "").clone(),
+                },
+            )
+        }
+    }
+    if primary || status == "ready" {
+        for name in doc.blocks.items() {
+            let comp: ?Component = p.components.get(name)
+            if comp != null {
+                key->append("${name}:${digest(comp.html)}${digest(comp.css)}${digest(comp.js)}")
+            }
+        }
+        p.parts->put("${lang}/${file}", Part{ file: file.clone(), hash: digest(key), doc: own doc })
+    }
+    if missing.len() > 0 && status == "ready" {
+        status = "component"
+    }
+    p.jobs->push(
+        Job{
+            source: "pages/${file}",
+            target: target.clone(),
+            lang: lang.clone(),
+            status: own status,
+            stamp: stamp.clone(),
+            instructions: original.notes.clone(),
+            blocks: original.blocks.clone(),
+            missing: own missing,
+        },
+    )
+}
+
+fn (p: Project).validate(strict: bool, io: std::Io) !std::IoError {
+    var pending = false
+    for job in p.jobs {
+        if job.status != "ready" {
+            stderr::print("${job.status}: ${job.source} -> ${job.target}\n", io)
+            pending = true
+        }
+        for name in job.missing.items() {
+            stderr::print("${job.source}: missing generated/components/${name}.html\n", io)
+            pending = true
+        }
+    }
+    if strict && pending {
+        return invalid("unresolved agent tasks. Run servakov plan", io)
+    }
+}
+
+// Order is inner to outer. A missing translation of any layer omits that variant.
+fn (p: Project).layers(file: String, lang: String) List<String> {
+    var keys = List<String>.new()
+    keys->push("${lang}/${file}")
+    for parent in path::ancestors(path::dirname(file)) {
+        let template: String = path::clean("${parent}/template.html.md")
+        if p.sources.contains(template) {
+            keys->push("${lang}/${template}")
+        }
+    }
+    for key in keys {
+        if !p.parts.contains(key) {
+            return List<String>.new()
+        }
+    }
+    return keys
+}
+
+fn (p: Project).prefix(lang: String) String {
+    if lang == p.config.lang {
+        return ""
+    }
+    return "${lang}/"
+}
+
+fn (p: Project).route(file: String, lang: String) String {
+    let slug: String = file.trim_suffix(".html.md")
+    if path::basename(slug) == "index" {
+        return "${p.prefix(lang)}${slug.trim_suffix("index")}"
+    }
+    return "${p.prefix(lang)}${slug}/"
+}
+
+fn url_path(route: String) String {
+    var link = "/"
+    for part in route.split("/") {
+        if part.len() > 0 {
+            link->append("${http::percent_encode(part)}/")
+        }
+    }
+    return link
+}

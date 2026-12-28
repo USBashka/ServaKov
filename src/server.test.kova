@@ -1,0 +1,22 @@
+import std::http
+import std::testing
+
+test "markdown negotiation" {
+    var headers = http::Headers.new()
+    testing::expect(!wants_markdown(headers))
+    headers->put("accept", "text/html, image/webp, */*;q=0.8")
+    testing::expect(!wants_markdown(headers))
+    headers->put("accept", "Text/Markdown; charset=utf-8, text/html;q=0.2")
+    testing::expect(wants_markdown(headers))
+    headers->put("accept", "text/markdown;q=0")
+    testing::expect(!wants_markdown(headers))
+    headers->put("accept", "text/markdown;q=0.5,text/html")
+    testing::expect(!wants_markdown(headers))
+}
+
+test "known MIME types" {
+    testing::expect(mime("index.md").starts_with("text/markdown"))
+    testing::expect(mime("photo.webp") == "image/webp")
+    testing::expect(mime("dir/foo.js").starts_with("text/javascript"))
+    testing::expect(mime("mystery") == "application/octet-stream")
+}

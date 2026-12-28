@@ -1,0 +1,8 @@
+import std::testing
+
+test "path containment" {
+    testing::expect(safe_path("a/b/index.html"))
+    for bad in ["../secret", "a/.env", "\\b", "/a", "a//b"] {
+        testing::expect(!safe_path(bad))
+    }
+}

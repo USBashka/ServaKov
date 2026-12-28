@@ -1,0 +1,302 @@
+import std
+import std::ascii
+import std::fs
+import std::http
+import std::json
+import std::net
+import std::path
+import std::process
+import std::serde
+import std::stderr
+import std::stdout
+import std::time
+import std::utf8
+
+struct App {
+    dist: String,
+    live: bool,
+    version: std::Mutex<String>,
+}
+
+fn mime(file: String) String {
+    match path::extension(file) ?? "" {
+        "html" => return "text/html; charset=utf-8"
+        "css" => return "text/css; charset=utf-8"
+        "js", "mjs" => return "text/javascript; charset=utf-8"
+        "md" => return "text/markdown; charset=utf-8"
+        "txt" => return "text/plain; charset=utf-8"
+        "json" => return "application/json"
+        "xml" => return "application/xml"
+        "wasm" => return "application/wasm"
+        "svg" => return "image/svg+xml"
+        "jpg", "jpeg" => return "image/jpeg"
+        "ico" => return "image/x-icon"
+        "png" => return "image/png"
+        "webp" => return "image/webp"
+        "avif" => return "image/avif"
+        "gif" => return "image/gif"
+        "ttf" => return "font/ttf"
+        "woff2" => return "font/woff2"
+        "pdf" => return "application/pdf"
+        "mp4" => return "video/mp4"
+        _ => return "application/octet-stream"
+    }
+}
+
+fn (app: App).revision() String {
+    lock app.version {
+        return app.version.clone()
+    }
+}
+
+fn reload_script(revision: String) String {
+    return """
+        <script data-servakov-live>
+        (() => {
+          async function check() {
+            try {
+              const res = await fetch('/__servakov/version', {cache:'no-store'});
+              if (res.ok && await res.text() !== '${revision}') return location.reload();
+            } catch {}
+            setTimeout(check, 700);
+          }
+          setTimeout(check, 700);
+        })();
+        </script>
+        """
+}
+
+// Prefer HTML for ordinary browsers and wildcards. Markdown must be requested explicitly.
+fn wants_markdown(headers: http::Headers) bool {
+    var md: f64 = 0.0
+    var html: f64 = 0.0
+    for line in headers.values("accept") {
+        for item in line.split(",") {
+            var mime_type = ""
+            var quality: f64 = 1.0
+            for param in item.split(";") {
+                let part: String = ascii::lower(param.trim())
+                if mime_type.len() == 0 {
+                    mime_type = own part
+                } else if part.starts_with("q=") {
+                    quality = f64.parse(part[2..]) ?? 0.0
+                }
+            }
+            if mime_type == "text/markdown" && quality > md {
+                md = quality
+            }
+            if mime_type == "text/html" && quality > html {
+                html = quality
+            }
+        }
+    }
+    return md > html
+}
+
+fn public_file(req: http::Request, app: App, io: std::Io) http::Response!std::IoError {
+    let rel: String = req.parameter("path")
+    var file: String = rel.clone()
+    let page: bool = rel.len() == 0 || rel.ends_with("/")
+    if page {
+        if wants_markdown(req.headers) {
+            file->append("index.md")
+        } else {
+            file->append("index.html")
+        }
+    }
+    if !safe_path(file) {
+        return http::Response.text(404, "Not found")
+    }
+    var dir = try fs::Dir.open("${app.dist}/public", io)
+    let parent: String = path::dirname(file)
+    if parent != "." {
+        for segment in parent.split("/") {
+            let child: fs::Dir!std::IoError = dir.open_dir(segment, io)
+            if child.error != null {
+                return http::Response.text(404, "Not found")
+            }
+            dir = own child
+        }
+    }
+    let base: String = path::basename(file)
+    var reader: fs::FileReader!std::IoError = dir.open_reader(base, io)
+    if reader.error != null {
+        if dir.open_dir(base, io).error == null {
+            var redirect = http::Response.empty(308)
+            redirect.headers->put("location", url_path(file))
+            return redirect
+        }
+        return http::Response.text(404, "Not found")
+    }
+    var data: String = try reader->read_all(MAX_FILE, io)
+    if app.live && file.ends_with(".html") {
+        data = data.replace_all("</body>", "${reload_script(app.revision())}</body>")
+    }
+    var answer = http::Response.bytes(200, mime(file), data)
+    answer.headers->put("x-content-type-options", "nosniff")
+    if page {
+        answer.headers->put("vary", "accept")
+    }
+    if app.live {
+        answer.headers->put("cache-control", "no-store")
+    }
+    return answer
+}
+
+fn revision_endpoint(_: http::Request, app: App, _: std::Io) http::Response!std::IoError {
+    var reply = http::Response.text(200, app.revision())
+    reply.headers->put("cache-control", "no-store")
+    return reply
+}
+
+struct Input implements serde::Serialize {
+    method: String #key("method"),
+    query: Map<String, String> #key("query"),
+    body: String #key("body"),
+}
+
+// Only generated, compiled endpoints can be executed. There is no shell or source routing.
+fn api(req: mut http::Request, app: App, io: std::Io) http::Response!std::IoError {
+    let name: String = req.parameter("name").clone()
+    if !name_ok(name) {
+        return http::Response.text(404, "Not found")
+    }
+    let binary = "${app.dist}/api/${name}"
+    let stat: ?fs::Stat = try fs::lstat(binary, io)
+    if stat == null || stat.kind != fs::Kind.File {
+        return http::Response.text(404, "Not found")
+    }
+    var method = "GET"
+    if req.method == http::Method.Post {
+        method = "POST"
+    }
+    let payload: String!std::IoError = req.body->read_all(65536, io.within(5s))
+    if payload.error == std::IoError.TooLarge {
+        return http::Response.text(413, "Request too large")
+    }
+    if payload.error != null || !utf8::is_valid(payload) {
+        return http::Response.text(400, "Invalid body")
+    }
+    var query = Map<String, String>.new()
+    for pair in req.query.entries() {
+        query->put(pair.name.clone(), pair.value.clone())
+    }
+    let input = Input{ method: own method, query: own query, body: own payload }
+    let wire: String!serde::SerializeError = json::serialize(input)
+    if wire.error != null {
+        return http::Response.text(400, "Invalid input")
+    }
+    let state = "${app.dist}/data/${name}"
+    try fs::mkdir(state, io)
+    var cmd = process::Command.new(binary, [])
+    cmd.cwd = own state
+    cmd.env->clear()
+    let result: process::Output!std::IoError = cmd.run(
+        process::Stdin.Bytes{ bytes: own wire },
+        io.within(5s),
+    )
+    if result.error != null {
+        return http::Response.text(502, "Handler unavailable")
+    }
+    if result.exit != process::Exit.Exited{ code: 0 } {
+        stderr::print("${name}: ${result.stderr}\n", io)
+        return http::Response.text(502, "Handler failed")
+    }
+    let response: json::Value!serde::DocumentError = json::deserialize<json::Value>(
+        own result.stdout,
+    )
+    if response.error != null {
+        return http::Response.text(502, "Invalid handler response")
+    }
+    var answer = http::Response.json(200, response)
+    answer.headers->put("cache-control", "no-store")
+    return answer
+}
+
+fn snapshot(root: String, io: std::Io) String!std::IoError {
+    var state: String = (try optional_file("${root}/servakov.json", io) ?? "").clone()
+    for dir in ["pages", "generated", "public"] {
+        let base = "${root}/${dir}"
+        for file in try files_under(base, io) {
+            let stat: ?fs::Stat = try fs::stat("${base}/${file}", io)
+            if stat != null {
+                state->append("${dir}/${file} ${stat.mtime} ${stat.size}\n")
+            }
+        }
+    }
+    return digest(state)
+}
+
+fn (app: App).watch(opts: Options, initial: String, stop: std::Stop, io: std::Io) {
+    var previous: String = initial.clone()
+    for !stop.requested() {
+        if time::sleep(350ms, io.until(stop)).error != null {
+            break
+        }
+        let current: String!std::IoError = snapshot(opts.root, io)
+        if current.error != null || previous == current {
+            continue
+        }
+        previous = current.clone()
+        let attempt: !std::IoError = build(opts.root, opts.strict, opts.force, io)
+        if attempt.error != null {
+            if attempt.error != std::IoError.Corrupt {
+                stderr::print("ServaKov: ${attempt.error}\n", io)
+            }
+            stderr::print("Build failed, retrying on the next change\n", io)
+            continue
+        }
+        lock mut app.version {
+            app.version.* = digest("${time::now(io)}")
+        }
+    }
+}
+
+fn (opts: Options).serve(io: std::Io) !std::IoError {
+    let live: bool = opts.action == "dev"
+    let port: ?u16 = u16.parse(opts.port)
+    if port == null || port == 0 {
+        return invalid("expected --port 1..65535", io)
+    }
+    var initial = ""
+    var dist: String = path::resolve("${opts.root}/dist", try fs::cwd(io))
+    if live {
+        initial = try snapshot(opts.root, io)
+        try build(opts.root, opts.strict, opts.force, io)
+    } else if try fs::stat("${dist}/public", io) == null {
+        dist = path::resolve(opts.root, try fs::cwd(io))
+    }
+    if try fs::stat("${dist}/public/llms.txt", io) == null {
+        return invalid("no site in ${dist}. Run servakov build first", io)
+    }
+    let app = App{
+        dist: own dist,
+        live: live,
+        version: std::Mutex<String>.new(digest("${time::now(io)}")),
+    }
+    let address = "${opts.host}:${opts.port}"
+    var listener = try net::Listener.open(address, io)
+    var routes = http::Routes<App>.new()
+    routes->add(http::Method.Get, "/{path...}", public_file)
+    routes->add(http::Method.Get, "/api/{name}", api)
+    routes->add(http::Method.Post, "/api/{name}", api)
+    if live {
+        routes->add(http::Method.Get, "/__servakov/version", revision_endpoint)
+    }
+    let stop = std::Stop.on([std::Signal.Interrupt, std::Signal.Terminate], io)
+    try stdout::print("ServaKov ${opts.action} → http://${address}/\n", io)
+    taskgroup (io) {
+        if live {
+            spawn app.watch(opts, initial, stop, io)
+        }
+        http::serve(
+            mut listener,
+            routes,
+            app,
+            http::Limits{ .. },
+            stop,
+            http::report_faults_to_stderr,
+            io,
+        )
+    }
+}

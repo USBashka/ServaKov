@@ -1,0 +1,66 @@
+<div class="album" data-all="{{meta.all}}" data-saved="{{meta.favorites}}" data-empty="{{meta.empty}}" data-no-saves="{{meta.no_saves}}">
+  <div class="original">{{content}}</div>
+  <div class="interactive" hidden>
+    <section class="feature" aria-label="{{meta.featured}}">
+      <div class="scenes"></div>
+      <div class="hero-copy">
+        <p class="eyebrow"><svg class="icon"><use href="#spark"/></svg>{{meta.featured}}</p>
+        <div aria-live="polite">
+          <h1></h1>
+          <p class="location"><svg class="icon"><use href="#pin"/></svg><span></span></p>
+        </div>
+        <div class="actions">
+          <button class="view"><svg class="icon"><use href="#expand"/></svg>{{meta.open}}</button>
+          <button class="round love" aria-label="{{meta.favorites}}"><svg class="icon"><use href="#heart"/></svg></button>
+        </div>
+      </div>
+      <div class="slide-controls">
+        <span class="meter" aria-hidden="true"><span></span><i></i><span></span></span>
+        <button class="round prev" aria-label="{{meta.previous}}"><svg class="icon"><use href="#left"/></svg></button>
+        <button class="round next" aria-label="{{meta.next}}"><svg class="icon"><use href="#right"/></svg></button>
+      </div>
+    </section>
+    <section id="gallery" aria-labelledby="gallery-title">
+      <div class="filters">
+        <div class="heading"><h2 id="gallery-title"></h2><span class="count" aria-live="polite"></span></div>
+        <div class="categories"></div>
+        <button class="find" aria-label="{{meta.search}}" aria-expanded="false" aria-controls="search-field"><svg class="icon"><use href="#search"/></svg></button>
+      </div>
+      <div id="search-field" hidden>
+        <input type="search" aria-label="{{meta.search}}" placeholder="{{meta.search}}" autocomplete="off">
+        <button aria-label="{{meta.close}}"><svg class="icon"><use href="#close"/></svg></button>
+      </div>
+      <div class="grid"></div>
+      <div class="empty" hidden><p></p><button>{{meta.reset}}</button></div>
+    </section>
+    <template>
+      <article class="card">
+        <button class="show">
+          <img loading="lazy" decoding="async" alt="">
+          <span class="caption"><strong></strong><span></span></span>
+        </button>
+        <button class="round love" aria-label="{{meta.favorites}}"><svg class="icon"><use href="#heart"/></svg></button>
+      </article>
+    </template>
+    <dialog aria-labelledby="photo-title">
+      <div class="lightbox">
+        <button class="round close" aria-label="{{meta.close}}" autofocus><svg class="icon"><use href="#close"/></svg></button>
+        <div class="stage">
+          <img alt="">
+          <button class="round prev" aria-label="{{meta.previous}}"><svg class="icon"><use href="#left"/></svg></button>
+          <button class="round next" aria-label="{{meta.next}}"><svg class="icon"><use href="#right"/></svg></button>
+        </div>
+        <div class="details">
+          <div class="photo-heading">
+            <h2 id="photo-title"></h2>
+            <span class="views" title="{{meta.views}}" hidden><svg class="icon"><use href="#eye"/></svg><span></span></span>
+            <a class="round" download aria-label="{{meta.download}}"><svg class="icon"><use href="#save"/></svg></a>
+            <button class="round love" aria-label="{{meta.favorites}}"><svg class="icon"><use href="#heart"/></svg></button>
+          </div>
+          <p class="location"><svg class="icon"><use href="#pin"/></svg><span></span></p>
+          <p class="description"></p>
+        </div>
+      </div>
+    </dialog>
+  </div>
+</div>

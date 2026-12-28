@@ -1,0 +1,123 @@
+import std
+import std::ascii
+import std::crypto
+import std::fs
+import std::hex
+import std::json
+import std::path
+import std::process
+import std::serde
+import std::stderr
+
+const MAX_FILE: usize = 64 * 1024 * 1024
+
+fn invalid(message: String, io: std::Io) std::IoError {
+    stderr::print("ServaKov: ${message}\n", io)
+    return std::IoError.Corrupt
+}
+
+fn digest(data: String) String {
+    return hex::encode(crypto::sha256(data))
+}
+
+fn read_file(file: String, io: std::Io) String!std::IoError {
+    var reader = try fs::FileReader.open(file, io)
+    return try reader->read_all(MAX_FILE, io)
+}
+
+fn optional_file(file: String, io: std::Io) ?String!std::IoError {
+    let result: String!std::IoError = read_file(file, io)
+    if result.error == std::IoError.NotFound {
+        return null
+    }
+    if result.error != null {
+        return result.error
+    }
+    return result
+}
+
+fn write_file(file: String, data: String, io: std::Io) !std::IoError {
+    try fs::mkdir(path::dirname(file), io)
+    var draft = try fs::Draft.open_private(file, io)
+    try draft->write(data, io)
+    try (own draft).finish(io)
+}
+
+fn update_file(file: String, data: String, io: std::Io) !std::IoError {
+    if try optional_file(file, io) != data {
+        try write_file(file, data, io)
+    }
+}
+
+fn name_ok(name: String) bool {
+    if name.len() == 0 || !ascii::is_letter(name[0]) {
+        return false
+    }
+    for b in name.bytes() {
+        if !ascii::is_letter(b) && !ascii::is_digit(b) && b != '_' && b != '-' {
+            return false
+        }
+    }
+    return true
+}
+
+fn safe_path(file: String) bool {
+    if file.contains("\\") || file.contains("\x00") {
+        return false
+    }
+    for part in file.split("/") {
+        if part.len() == 0 || part.starts_with(".") {
+            return false
+        }
+        for b in part.bytes() {
+            if b < 32 || b == 127 {
+                return false
+            }
+        }
+    }
+    return true
+}
+
+fn files_under(dir: String, io: std::Io) List<String>!std::IoError {
+    var paths = List<String>.new()
+    if try fs::stat(dir, io) == null {
+        return paths
+    }
+    var walk = try fs::Walk.open(dir, io)
+    for let entry = try walk->next(io) {
+        if path::basename(entry.path).starts_with(".") {
+            if entry.kind == fs::Kind.Dir {
+                walk->skip_children()
+            }
+        } else if entry.kind == fs::Kind.File {
+            let rel: ?String = path::relative(entry.path, dir)
+            if rel != null && safe_path(rel) {
+                paths->push(rel.clone())
+            }
+        }
+    }
+    return paths
+}
+
+fn encode(value: serde::Serialize, io: std::Io) String!std::IoError {
+    let raw: String!serde::SerializeError = json::serialize_indented(value, 2)
+    if raw.error != null {
+        return invalid("cannot encode JSON: ${raw.error}", io)
+    }
+    return raw
+}
+
+fn tool(program: String, args: []String, input: String, io: std::Io) String!std::IoError {
+    let cmd = process::Command.new(program, args)
+    let out: process::Output!std::IoError = cmd.run(
+        process::Stdin.Bytes{ bytes: input.clone() },
+        io.within(60s),
+    )
+    if out.error != null {
+        return invalid("${program}: ${out.error}", io)
+    }
+    if out.exit != process::Exit.Exited{ code: 0 } {
+        return invalid("${program}: ${out.stderr.trim()} ${out.stdout.trim()}", io)
+    }
+    return out.stdout
+}

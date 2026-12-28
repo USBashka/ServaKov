@@ -1,0 +1,276 @@
+"""Exercise the actual CLI, compiler, HTTP server and a source-free deployment."""
+
+import concurrent.futures
+import contextlib
+import hashlib
+import http.client
+import json
+import os
+from pathlib import Path
+import shutil
+import socket
+import subprocess
+import tempfile
+import time
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+CLI = ROOT / "kova-out/release/servakov"
+
+
+def cli(action, folder, *options, succeeds=True):
+    process = subprocess.run(
+        [CLI, action, folder, *options], text=True, capture_output=True, timeout=40
+    )
+    if (process.returncode == 0) != succeeds:
+        raise AssertionError(f"{process.args}\n{process.stdout}\n{process.stderr}")
+    return process.stdout if succeeds else process.stderr
+
+
+def write(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+def fingerprint(folder):
+    return {f.relative_to(folder): hashlib.sha256(f.read_bytes()).digest()
+            for f in folder.rglob("*") if f.is_file()}
+
+
+def wait_for(predicate, seconds=8):
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        try:
+            if predicate():
+                return
+        except ConnectionRefusedError:
+            pass
+        time.sleep(0.08)
+    raise AssertionError("Timed out waiting for server state")
+
+
+def request(port, path, method="GET", headers=None, body=None):
+    con = http.client.HTTPConnection("127.0.0.1", port, timeout=8)
+    try:
+        con.request(method, path, body=body, headers=headers or {})
+        response = con.getresponse()
+        return response.status, response.headers, response.read()
+    finally:
+        con.close()
+
+
+@contextlib.contextmanager
+def server(folder, dev=False):
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    # The production server cannot resolve kova, pandoc or python3 from PATH.
+    env = os.environ.copy() if dev else {"PATH": "/no-programs"}
+    with subprocess.Popen(
+        [CLI, "dev" if dev else "serve", folder, "--port", str(port)],
+        cwd=folder.parent, env=env, stdout=subprocess.DEVNULL,
+    ) as process:
+        try:
+            wait_for(lambda: request(port, "/")[0] == 200)
+            yield port
+        finally:
+            process.terminate()
+            process.wait(timeout=12)
+
+
+def demo(folder):
+    shutil.copytree(ROOT / "demo", folder, ignore=shutil.ignore_patterns("dist", ".servakov", "kova-out"))
+    before = fingerprint(folder / "pages"), fingerprint(folder / "generated")
+    assert "api 1 built" in cli("build", folder, "--strict")
+    assert "pages 0 built, 4 cached   api 0 built, 1 cached" in cli("build", folder, "--strict")
+    assert before == (fingerprint(folder / "pages"), fingerprint(folder / "generated"))
+    return folder / "dist"
+
+
+class ServaKov(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name) / "сайт с пробелами"
+
+    def test_build(self):
+        root = self.root
+        cli("init", root)
+        cli("init", root, succeeds=False)
+        pages = root / "pages"
+        public = root / "dist/public"
+        write(root / "servakov.json", '{"title":"Library","base_url":"https://example.org/"}')
+        write(pages / "docs/template.html.md", "---\nunit: books\n---\n<section data-unit=\"{{meta.unit}}\">{{content}}</section>")
+        note = pages / "docs/список.html.md"
+        write(note, """---
+title: "Мой <список>"
+description: >-
+  Первая строка
+  и вторая
+unit: page
+---
+<!-- ИИ: карточки -->
+{card}{ярлык}**Вложен**{/ярлык}{/card}
+
+{card}Второй{/card}
+
+`{code}`
+""")
+        jobs = json.loads(cli("plan", root))
+        job = next(item for item in jobs if item["source"] == "pages/docs/список.html.md")
+        self.assertEqual(job["instructions"], ["ИИ: карточки"])
+        self.assertEqual(job["missing_components"], ["card", "ярлык"])
+        self.assertIn("unresolved", cli("build", root, "--strict", succeeds=False))
+        self.assertFalse(public.exists())
+        cli("build", root)
+        md = public / "docs/список/index.md"
+        self.assertEqual(md.read_text(), "**Вложен**\n\nВторой\n\n`{code}`\n")
+        write(root / job["target"], job["stamp"] + "\n{{source}}")
+        components = root / "generated/components"
+        write(components / "card.html", "<article>{{content}}</article>")
+        write(components / "card.css", "article { color: red }")
+        write(components / "ярлык.html", "<aside>{{content}}</aside>")
+        snapshot = fingerprint(pages)
+        self.assertIn("1 built, 1 cached", cli("build", root, "--strict"))
+        html = md.with_suffix(".html")
+        page = html.read_text()
+        self.assertEqual(page.count("<article>"), 2)
+        self.assertIn('<section data-unit="page"><article>', page)
+        self.assertIn("<aside><p><strong>Вложен</strong>", page)
+        self.assertIn("<title>Мой &lt;список&gt;</title>", page)
+        self.assertIn('content="Первая строка и вторая"', page)
+        self.assertEqual(page.count("/_components/card.css"), 1)
+        self.assertNotIn("ИИ:", page)
+        self.assertIn("https://example.org/docs/%D1%81", (public / "llms.txt").read_text())
+        self.assertEqual(snapshot, fingerprint(pages))
+        unaffected = (public / "index.html").stat().st_mtime_ns
+        self.assertIn("0 built, 2 cached", cli("build", root))
+        write(components / "card.css", "article { color: blue }")
+        self.assertIn("1 built, 1 cached", cli("build", root))
+        write(pages / "docs/template.html.md", "## Глава\n\n{{content}}")
+        self.assertIn("1 built, 1 cached", cli("build", root))
+        self.assertIn("Глава", html.read_text())
+        self.assertEqual(unaffected, (public / "index.html").stat().st_mtime_ns)
+        html.unlink()
+        self.assertIn("0 built, 2 cached", cli("build", root))
+        self.assertTrue(html.exists())
+        write(pages / "docs/список/index.html.md", "Collision")
+        self.assertIn("duplicate output", cli("build", root, succeeds=False))
+        self.assertIn("Глава", html.read_text())
+        (pages / "docs/список/index.html.md").unlink()
+        note.unlink()
+        cli("build", root)
+        self.assertFalse(md.exists())
+        self.assertFalse(html.exists())
+        self.assertFalse((public / "_components/card.css").exists())
+
+    def test_sidecar(self):
+        root = self.root
+        write(root / "servakov.json", '{"languages":["de"]}')
+        page = root / "pages/index.html.md"
+        write(page, "# Мир\n<!-- Агент: поясни -->")
+        for job in json.loads(cli("plan", root)):
+            body = "# Welt" if job["lang"] == "de" else "# Мир\n\nПояснение."
+            write(root / job["target"], job["stamp"] + "\n" + body)
+        cli("build", root, "--strict")
+        public = root / "dist/public"
+        self.assertIn("Пояснение.", (public / "index.md").read_text())
+        self.assertEqual((public / "de/index.md").read_text(), "# Welt\n")
+        self.assertIn('hreflang="de"', (public / "index.html").read_text())
+        write(page, "# Совсем другой текст")
+        self.assertIn("stale", cli("build", root, "--strict", succeeds=False))
+        self.assertTrue((public / "de/index.md").exists())
+        cli("build", root)
+        self.assertFalse((public / "de/index.md").exists())
+        self.assertNotIn('hreflang="de"', (public / "index.html").read_text())
+        self.assertEqual((public / "index.md").read_text(), "# Совсем другой текст\n")
+        write(page, "---\nnot: [yaml\n---\nOops")
+        self.assertIn("front matter", cli("build", root, succeeds=False))
+        self.assertEqual((public / "index.md").read_text(), "# Совсем другой текст\n")
+
+    def test_instruction_only_template(self):
+        root = self.root
+        write(root / "pages/index.html.md", "# Заметки")
+        write(root / "pages/template.html.md", "<!-- Сделай страницу с шапкой -->")
+        cli("build", root)
+        html = root / "dist/public/index.html"
+        self.assertIn("Заметки", html.read_text())
+        self.assertNotIn("шапкой", html.read_text())
+        plan = json.loads(cli("plan", root))
+        job = next(item for item in plan if item["status"] == "transform")
+        layout = "<header>Header</header>\n\n{{content}}"
+        write(root / job["target"], job["stamp"] + "\n" + layout)
+        cli("build", root, "--strict")
+        self.assertIn("<header>Header</header>", html.read_text())
+
+    def test_server_cache_and_failed_build(self):
+        root = self.root
+        cli("init", root)
+        source = root / "generated/server/ping.kova"
+        handler = 'import std\nimport std::stdout\nfn main(io: std::Io) !std::IoError {\ntry stdout::print("1", io)\n}'
+        write(source, handler)
+        self.assertIn("api 1 built", cli("build", root))
+        self.assertEqual(source.read_text(), handler)
+        self.assertIn("api 0 built, 1 cached", cli("build", root))
+        write(source, handler.replace('"1"', '"2"'))
+        self.assertIn("pages 0 built, 1 cached   api 1 built", cli("build", root))
+        binary = root / "dist/api/ping"
+        self.assertEqual(subprocess.check_output([binary]), b"2")
+        write(source, "bad Kova")
+        write(root / "pages/index.html.md", "unpublished")
+        cli("build", root, succeeds=False)
+        self.assertEqual(subprocess.check_output([binary]), b"2")
+        self.assertNotIn("unpublished", (root / "dist/public/index.html").read_text())
+
+    def test_standalone(self):
+        dist = demo(self.root)
+        deployed = self.root.parent / "deployment"
+        dist.rename(deployed)
+        (deployed / "public/escape").symlink_to(self.root / "pages")
+        with server(deployed) as port:
+            status, headers, body = request(port, "/")
+            self.assertEqual(status, 200)
+            self.assertIn("Озеро Морейн".encode(), body)
+            self.assertNotIn(b"__servakov", body)
+            self.assertEqual(headers["vary"], "accept")
+            self.assertIn(b"Moraine Lake", request(port, "/en/")[2])
+            self.assertEqual(request(port, "/about")[0], 308)
+            self.assertEqual(request(port, "/about/", "HEAD")[2], b"")
+            self.assertEqual(request(port, "/img/16.webp")[1]["content-type"], "image/webp")
+            md = request(port, "/en/", headers={"Accept": "text/markdown"})
+            self.assertIn("text/markdown", md[1]["content-type"])
+            self.assertEqual(md[2], request(port, "/en/index.md")[2])
+            self.assertTrue(md[2].startswith(b"# Gallery"))
+            self.assertNotIn(b"{gallery}", md[2])
+            self.assertIn(b"/en/about/index.md", request(port, "/llms.txt")[2])
+            for path in ["/__servakov/version", "/pages/index.html.md", "/escape/index.html.md",
+                         "/%2E%2E/api/views", "/a%2f..%2fapi%2fviews", "/.servakov-files",
+                         "/api/absent", "/data/views/16.txt", "/index.html.md"]:
+                self.assertIn(request(port, path)[0], [400, 404], path)
+            endpoint = "/api/views?id=16"
+            self.assertEqual(json.loads(request(port, endpoint)[2]), {"views": 0})
+            with concurrent.futures.ThreadPoolExecutor(5) as pool:
+                results = pool.map(lambda _: json.loads(request(port, endpoint, "POST")[2])["views"], range(8))
+                self.assertEqual(sorted(results), list(range(1, 9)))
+            self.assertEqual(request(port, endpoint, "POST", body="x" * 66000)[0], 413)
+            self.assertEqual(json.loads(request(port, endpoint)[2]), {"views": 8})
+            self.assertIn("error", json.loads(request(port, "/api/views?id=hello", "POST")[2]))
+
+    def test_live_reload(self):
+        cli("init", self.root)
+        with server(self.root, dev=True) as port:
+            self.assertIn(b"data-servakov-live", request(port, "/")[2])
+            revision = lambda: request(port, "/__servakov/version")[2]
+            current = revision()
+            source = self.root / "pages/index.html.md"
+            write(source, "# New title")
+            wait_for(lambda: current != revision())
+            self.assertIn(b"New title", request(port, "/")[2])
+            current = revision()
+            write(self.root / "public/style.css", "h1{color:blue}")
+            wait_for(lambda: current != revision())
+            self.assertIn(b"/style.css", request(port, "/")[2])
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

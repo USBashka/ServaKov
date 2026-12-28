@@ -1,0 +1,105 @@
+"""Headless end-to-end checks for the example and the reload client."""
+
+import os
+from pathlib import Path
+import shutil
+import tempfile
+
+from playwright.sync_api import expect, sync_playwright
+from integration import cli, demo, server, write
+
+
+def gallery(browser, temp):
+    deployment = demo(temp / "site")
+    with server(deployment) as port:
+        origin = f"http://127.0.0.1:{port}"
+        page = browser.new_page(viewport={"width": 1366, "height": 900}, reduced_motion="reduce")
+        errors, external = [], []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("request", lambda r: None if r.url.startswith(origin) else external.append(r.url))
+        page.set_default_timeout(4000)
+        page.goto(origin)
+        page.evaluate("document.fonts.ready")
+        expect(page.locator(".card:visible")).to_have_count(12)
+        expect(page.locator(".feature h1")).to_have_text("Озеро Морейн")
+        page.locator(".feature .next").click()
+        expect(page.locator(".feature h1")).to_have_text("Остров Скай")
+        page.locator(".feature .prev").click()
+        page.get_by_text("Смотреть фото").click()
+        expect(page.locator("dialog")).to_be_visible()
+        expect(page.locator(".views span")).to_have_text("1")
+        expect(page.locator("#photo-title")).to_have_text("Озеро Морейн")
+        page.locator("dialog .love").click()
+        page.keyboard.press("ArrowRight")
+        expect(page.locator("#photo-title")).to_have_text("Остров Скай")
+        page.keyboard.press("ArrowLeft")
+        expect(page.locator(".views span")).to_have_text("2")
+        expect(page.locator("dialog .love")).to_have_attribute("aria-pressed", "true")
+        page.keyboard.press("Escape")
+        page.locator(".saved-link").click()
+        expect(page.locator(".card:visible")).to_have_count(1)
+        page.reload()
+        expect(page.locator(".card:visible")).to_have_count(1)
+        page.locator(".language button").click()
+        page.get_by_text("English").click()
+        expect(page.locator(".card:visible strong")).to_have_text("Moraine Lake")
+        page.locator(".card:visible .love").click()
+        expect(page.locator(".empty")).to_be_visible()
+        page.get_by_text("All photos").click()
+        page.locator(".categories").get_by_text("Lakes").click()
+        expect(page.locator(".card:visible")).to_have_count(3)
+        page.locator(".find").click()
+        page.locator("input").fill("italy")
+        expect(page.locator(".card:visible")).to_have_count(2)
+        page.locator(".card:visible .show").first.click()
+        expect(page.locator("#photo-title")).to_have_text("Lake Braies")
+        page.locator("dialog .next").click()
+        expect(page.locator("#photo-title")).to_have_text("Lake Dobbiaco")
+        page.locator("dialog .close").click()
+        page.locator("#links").get_by_text("About").click()
+        expect(page.locator("article.story h1")).to_have_text("About the project")
+        page.locator(".language button").click()
+        page.get_by_text("Русский").click()
+        expect(page.locator("article.story h1")).to_have_text("О проекте")
+        page.locator(".wordmark").click()
+        expect(page.locator(".feature h1")).to_have_text("Озеро Морейн")
+        for width in [320, 360, 375, 390, 430, 768, 1024, 1152, 1440]:
+            page.set_viewport_size({"width":width, "height":840})
+            page.evaluate("document.fonts.ready")
+            # Resize and the responsive style pass can complete on different frames.
+            page.wait_for_function("document.documentElement.scrollWidth <= innerWidth", timeout=1500)
+            a = page.locator(".actions .love").bounding_box()
+            b = page.locator(".slide-controls").bounding_box()
+            assert a["x"] + a["width"] + 3 <= b["x"], (width, a, b)
+        page.set_viewport_size({"width":390, "height":844})
+        page.locator(".menu-button").click()
+        page.locator("#links").get_by_text("Галерея").click()
+        page.locator(".card:visible .show").first.click()
+        expect(page.locator(".views")).to_be_visible()
+        assert not errors, errors
+        assert not external, external
+        page.close()
+        print("PASS  gallery, keyboard, counter, favorites, localization, search, filters, mobile layout")
+
+
+def reload_page(browser, temp):
+    site = temp / "plain"
+    cli("init", site)
+    with server(site, dev=True) as port:
+        page = browser.new_page()
+        page.goto(f"http://127.0.0.1:{port}")
+        expect(page.locator("h1")).to_have_text("Привет, мир!")
+        write(site / "pages/index.html.md", "# Правка из редактора")
+        expect(page.locator("h1")).to_have_text("Правка из редактора", timeout=8000)
+        assert page.evaluate("performance.getEntriesByType('navigation')[0].type") == "reload"
+        page.close()
+        print("PASS  automatic browser reload after source change")
+
+
+if __name__ == "__main__":
+    with sync_playwright() as driver, tempfile.TemporaryDirectory() as work:
+        executable = os.getenv("CHROMIUM") or shutil.which("chromium")
+        chrome = driver.chromium.launch(executable_path=executable)
+        gallery(chrome, Path(work))
+        reload_page(chrome, Path(work))
+        chrome.close()

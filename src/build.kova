@@ -1,0 +1,192 @@
+import servakov::kova_toml
+import std
+import std::fs
+import std::json
+import std::path
+import std::stdout
+import std::serde
+
+struct Output {
+    files: Map<String, String> = Map<String, String>.new(),
+    built: usize = 0,
+    cached: usize = 0,
+    compiled: usize = 0,
+    reused: usize = 0,
+}
+
+fn (out: mut Output)->add(name: String, data: own String, io: std::Io) !std::IoError {
+    if !safe_path(name) || out.files.contains(name) {
+        return invalid("invalid or duplicate output: ${name}", io)
+    }
+    out.files->put(name.clone(), own data)
+}
+
+fn (out: Output).publish(root: String, io: std::Io) !std::IoError {
+    let manifest = "${root}/dist/.servakov-files"
+    let previous: ?String = try optional_file(manifest, io)
+    var names = ""
+    // Validate all paths before writing. Outputs may not mask another output's directory.
+    for entry in out.files.entries() {
+        for parent in path::ancestors(path::dirname(entry.key)) {
+            if out.files.contains(parent) {
+                return invalid("file overlaps directory: ${parent}", io)
+            }
+        }
+        names->append("${entry.key}\n")
+    }
+    for old in (own previous ?? "").lines() {
+        if (
+            safe_path(old)
+            && (old.starts_with("public/") || old.starts_with("api/"))
+            && !out.files.contains(old)
+        ) {
+            try fs::remove("${root}/dist/${old}", io)
+        }
+    }
+    for entry in out.files.entries() {
+        let file = "${root}/dist/${entry.key}"
+        try update_file(file, entry.value, io)
+        if entry.key.starts_with("api/") {
+            try fs::chmod(file, 0o755, io)
+        }
+    }
+    try update_file(manifest, names, io)
+}
+
+fn (p: Project).assets(out: mut Output, io: std::Io) !std::IoError {
+    let dir = "${p.root}/public"
+    for file in try files_under(dir, io) {
+        try out->add("public/${file}", try read_file("${dir}/${file}", io), io)
+    }
+    for entry in p.components.entries() {
+        let base = "public/_components/${entry.key}"
+        if entry.value.css.len() > 0 {
+            try out->add("${base}.css", entry.value.css.clone(), io)
+        }
+        if entry.value.js.len() > 0 {
+            try out->add("${base}.js", entry.value.js.clone(), io)
+        }
+    }
+}
+
+// Build standalone Kova handlers from copies. Development compilers can format their input. The
+// original handler and the author's files must remain immutable.
+fn (p: Project).handlers(out: mut Output, force: bool, io: std::Io) !std::IoError {
+    let dir = "${p.root}/generated/server"
+    for file in try files_under(dir, io) {
+        if !file.ends_with(".kova") {
+            continue
+        }
+        let name: String = file.trim_suffix(".kova")
+        if !name_ok(name) || name.contains("-") {
+            return invalid("expected generated/server/<snake_case>.kova: ${file}", io)
+        }
+        let source: String = try read_file("${dir}/${file}", io)
+        let version: String = try tool("kova", ["version"], "", io)
+        let hash: String = digest("release ${version}:${file}:${source}")
+        let folder = "${p.root}/.servakov/bin/${hash}"
+        let binary = "${folder}/out/${name}"
+        if force || try fs::stat(binary, io) == null {
+            try write_file("${folder}/${file}", source, io)
+            try tool("kova", ["check", "${folder}/${file}"], "", io)
+            let built: String = try tool(
+                "kova",
+                ["build", "--release", "--out-dir=${folder}/out", "${folder}/${file}"],
+                "",
+                io,
+            )
+            if built.trim().len() == 0 {
+                return invalid("no output from Kova: ${file}", io)
+            }
+            out.compiled += 1
+        } else {
+            out.reused += 1
+        }
+        try out->add("api/${name}", try read_file(binary, io), io)
+    }
+}
+
+fn (p: Project).cached_page(
+    layers: []String,
+    links: Map<String, String>,
+    lang: String,
+    seed: String,
+    force: bool,
+    out: mut Output,
+    io: std::Io,
+) Page!std::IoError {
+    var key = "${seed}\n${try encode(links, io)}\n"
+    for layer in layers {
+        key->append("${layer}:${p.parts.at(layer).hash}\n")
+    }
+    let file = "${p.root}/.servakov/pages/${digest(key)}.json"
+    if !force {
+        let raw: ?String = try optional_file(file, io)
+        if raw != null {
+            let hit: Page!serde::DocumentError = json::deserialize<Page>(own raw)
+            if hit.error == null {
+                out.cached += 1
+                return hit
+            }
+        }
+    }
+    let page: Page = try p.render_page(layers, lang, links, io)
+    try write_file(file, try encode(page, io), io)
+    out.built += 1
+    return page
+}
+
+fn one_line(text: String) String {
+    return text.replace_all("\n", " ").replace_all("\r", " ").trim().clone()
+}
+
+fn (p: Project).pages(out: mut Output, force: bool, io: std::Io) !std::IoError {
+    let styled: bool = out.files.contains("public/style.css")
+    let seed = "html-v2 ${kova_toml::VERSION} ${styled} ${try encode(p.config, io)}"
+    var index = "# ${one_line(p.config.title)}\n\n"
+    for file in p.sources.items() {
+        if path::basename(file) == "template.html.md" {
+            continue
+        }
+        var links = Map<String, String>.new()
+        for lang in p.langs.items() {
+            if p.layers(file, lang).len() > 0 {
+                links->put(lang.clone(), url_path(p.route(file, lang)))
+            }
+        }
+        for item in links.entries() {
+            let lang: String = item.key
+            let route: String = p.route(file, lang)
+            let layers: List<String> = p.layers(file, lang)
+            let page: Page = try p.cached_page(layers, links, lang, seed, force, mut out, io)
+            let title: String = one_line(page.title).replace_all("[", "\\[").replace_all("]", "\\]")
+            index->append(
+                "- [${title} (${lang})](${p.config.base_url.trim_suffix("/")}${item.value}index.md)",
+            )
+            if page.description.len() > 0 {
+                index->append(" — ${one_line(page.description)}")
+            }
+            index->append("\n")
+            try out->add("public/${route}index.html", page.html.clone(), io)
+            try out->add("public/${route}index.md", page.md.clone(), io)
+        }
+    }
+    try out->add("public/llms.txt", own index, io)
+}
+
+fn build(root: String, strict: bool, force: bool, io: std::Io) !std::IoError {
+    try fs::mkdir("${root}/.servakov", io)
+    hold try fs::Lock.open("${root}/.servakov/build.lock", io.within(30s)) {
+        let project = try Project.open(root, io)
+        try project.validate(strict, io)
+        var out = Output{ .. }
+        try project.assets(mut out, io)
+        try project.pages(mut out, force, io)
+        try project.handlers(mut out, force, io)
+        try out.publish(root, io)
+        try stdout::print(
+            "ServaKov → ${root}/dist   pages ${out.built} built, ${out.cached} cached   api ${out.compiled} built, ${out.reused} cached\n",
+            io,
+        )
+    }
+}

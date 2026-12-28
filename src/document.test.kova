@@ -1,0 +1,16 @@
+import std::testing
+
+test "nested tags, comments, code and CRLF" (sim: testing::World) {
+    let raw = "---\r\ntitle: Тест\r\n---\r\n<!-- ИИ:\nСверстай -->{a}{b-2}Текст{/b-2}{/a}\n`{raw}`\n~~~\n<!-- demo -->{foo}\n~~~"
+    let doc = try Document.parse(raw, "one", sim.io())
+    testing::expect(doc.yaml == "title: Тест\n")
+    testing::expect(doc.notes.len() == 1)
+    testing::expect(doc.blocks.len() == 2)
+    testing::expect(doc.clean() == "Текст\n`{raw}`\n~~~\n<!-- demo -->{foo}\n~~~\n")
+}
+
+test "bad delimiters" (sim: testing::World) {
+    for s in ["<!--", "---\ntitle: a", "{foo}", "{a}{b}{/a}{/b}"] {
+        testing::expect(Document.parse(s, "bad", sim.io()).error != null)
+    }
+}

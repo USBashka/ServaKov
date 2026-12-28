@@ -1,0 +1,46 @@
+import std
+import std::fs
+import std::json
+import std::serde
+import std::stdout
+
+struct Request implements serde::Deserialize {
+    method: String #key("method"),
+    query: Map<String, String> #key("query"),
+}
+
+fn read_count(file: String, io: std::Io) u64!std::IoError {
+    if try fs::stat(file, io) == null {
+        return 0
+    }
+    var reader = try fs::FileReader.open(file, io)
+    let raw: String = try reader->read_all(32, io)
+    return u64.parse(raw) ?? 0
+}
+
+fn main(io: std::Io) !std::IoError {
+    var input = fs::FileReader.stdin(io)
+    let request: Request!serde::DocumentError = json::deserialize<Request>(
+        try input->read_all(1024 * 1024, io),
+    )
+    if request.error != null {
+        return std::IoError.BadBody
+    }
+    let id: String = request.query.get("id") ?? ""
+    let number: ?u16 = u16.parse(id)
+    if number == null || number > 999 || "${number}" != id {
+        try stdout::print("""{"error":"invalid id"}""", io)
+        return
+    }
+    let file = "${number}.txt"
+    hold try fs::Lock.open("${file}.lock", io.within(2s)) {
+        var count: u64 = try read_count(file, io)
+        if request.method == "POST" {
+            count += 1
+            var draft = try fs::Draft.open_private(file, io)
+            try draft->write("${count}", io)
+            try (own draft).finish(io)
+        }
+        try stdout::print("""{"views":${count}}""", io)
+    }
+}

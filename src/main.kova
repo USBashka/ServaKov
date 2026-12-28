@@ -1,0 +1,131 @@
+import servakov::kova_toml
+import std
+import std::flags
+import std::fs
+import std::path
+import std::stderr
+import std::stdout
+
+const USAGE: String = """
+    ServaKov
+    Usage: servakov COMMAND [DIR] [OPTIONS]
+
+      init       Start a Russian-language site without overwriting existing files
+      plan       List source hashes, instructions and translation jobs as JSON
+      build      Generate dist/public and dist/api
+      dev        Build, watch inputs and serve with Live Reload
+      serve      Serve an existing build without reading sources
+      version    Show version
+
+    DIR defaults to the current directory. For serve, the path to dist also works.
+    --strict          Fail on pending transforms, components or translations
+    --force           Ignore the page and server caches
+    --host HOST       Listen address (127.0.0.1)
+    -p, --port PORT   TCP port (3000)
+
+    """
+
+struct Options {
+    action: String = "help",
+    root: String = ".",
+    strict: bool = false,
+    force: bool = false,
+    host: String = "127.0.0.1",
+    port: String = "3000",
+}
+
+fn Options.parse(args: []String) Options!flags::FlagError {
+    var parser = flags::Parser.with_program(args)
+    var opts = Options{ .. }
+    var n: usize = 0
+    for let arg = try parser->next() {
+        match arg {
+            flags::Argument.Positional => {
+                if n == 0 {
+                    opts.action = own arg.value
+                } else if n == 1 {
+                    opts.root = path::clean(arg.value)
+                } else {
+                    return flags::FlagError.UnexpectedArgument{ value: own arg.value }
+                }
+                n += 1
+            }
+            flags::Argument.Flag => {
+                match arg.name {
+                    "-p", "--port" => opts.port = try parser->value()
+                    "--host" => opts.host = try parser->value()
+                    "--strict" => opts.strict = true
+                    "--force" => opts.force = true
+                    "--version" => opts.action = "version"
+                    "-h", "--help" => return Options{ .. }
+                    _ => return flags::FlagError.UnknownFlag{ flag: own arg.name }
+                }
+            }
+        }
+    }
+    return opts
+}
+
+fn initialize(root: String, io: std::Io) !std::IoError {
+    if (
+        try fs::stat("${root}/pages", io) != null
+        || try fs::stat("${root}/servakov.json", io) != null
+    ) {
+        return invalid("${root} already contains pages/ or servakov.json", io)
+    }
+    try fs::mkdir("${root}/public", io)
+    try fs::mkdir("${root}/generated/components", io)
+    try fs::mkdir("${root}/generated/server", io)
+    try write_file(
+        "${root}/servakov.json",
+        try encode(Config{ title: "Мой сайт", .. }, io),
+        io,
+    )
+    try write_file(
+        "${root}/pages/template.html.md",
+        "<header><a href=\"{{home}}\">{{site}}</a></header>\n\n<main>\n\n{{content}}\n\n</main>\n",
+        io,
+    )
+    try write_file(
+        "${root}/pages/index.html.md",
+        "---\ntitle: Первая страница\n---\n# Привет, мир!\n\nЭто **ServaKov**. Отредактируйте `pages/index.html.md`.\n",
+        io,
+    )
+    try stdout::print("Created ${root}. Run servakov dev ${root}\n", io)
+}
+
+fn dispatch(args: []String, io: std::Io) u8!std::IoError {
+    let opts: Options!flags::FlagError = Options.parse(args)
+    if opts.error != null {
+        stderr::print("${opts.error}\n${USAGE}", io)
+        return 2
+    }
+    match opts.action {
+        "init" => try initialize(opts.root, io)
+        "plan" => {
+            let project = try Project.open(opts.root, io)
+            try stdout::print("${try encode(project.jobs, io)}\n", io)
+        }
+        "dev", "serve" => try opts.serve(io)
+        "build" => try build(opts.root, opts.strict, opts.force, io)
+        "version" => try stdout::print("ServaKov ${kova_toml::VERSION}\n", io)
+        "help" => try stdout::print(USAGE, io)
+        _ => {
+            stderr::print("Unknown command ${opts.action}\n${USAGE}", io)
+            return 2
+        }
+    }
+    return 0
+}
+
+fn main(args: []String, io: std::Io) u8 {
+    let result: u8!std::IoError = dispatch(args, io)
+    if result.error != null {
+        // invalid() already reported which input or tool failed.
+        if result.error != std::IoError.Corrupt {
+            stderr::print("ServaKov: ${result.error}\n", io)
+        }
+        return 1
+    }
+    return result
+}
