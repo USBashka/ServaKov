@@ -48,23 +48,6 @@ fn substitute(pattern: String, fields: Map<String, String>, slot: String) String
     return out
 }
 
-fn markdown(text: String, io: std::Io) String!std::IoError {
-    if text.trim().len() == 0 {
-        return ""
-    }
-    return try tool(
-        "pandoc",
-        [
-            "--from=commonmark_x-smart-yaml_metadata_block-attributes-tex_math_dollars",
-            "--to=html5",
-            "--wrap=none",
-            "--sandbox",
-        ],
-        text,
-        io,
-    )
-}
-
 struct Fragment {
     source: String = "",
     nodes: Map<String, String> = Map<String, String>.new(),
@@ -76,8 +59,8 @@ fn (f: mut Fragment)->insert(node: String) {
     f.nodes->put(own marker, node.clone())
 }
 
-fn (f: Fragment).render(io: std::Io) String!std::IoError {
-    var html: String = try markdown(f.source, io)
+fn (f: Fragment).render() String {
+    var html: String = markdown(f.source)
     for entry in f.nodes.entries() {
         html = html.replace_all(entry.key, entry.value)
     }
@@ -104,7 +87,7 @@ fn (p: Project).render_layer(
             parents->push(own current)
             current = Fragment{ .. }
         } else {
-            let child: String = try current.render(io)
+            let child: String = current.render()
             let comp: ?Component = p.components.get(token.value)
             let parent: ?Fragment = parents->pop()
             if parent == null {
@@ -118,7 +101,7 @@ fn (p: Project).render_layer(
             }
         }
     }
-    let html: String = try current.render(io)
+    let html: String = current.render()
     if body != null {
         // An instruction-only template can still preview its children before generation.
         if html.trim().len() == 0 && doc.notes.len() > 0 {
@@ -155,9 +138,12 @@ fn (p: Project).render_page(
     // Page fields override those of the nearest directory, then its parents.
     for key in layers {
         let part: Part = p.parts.at(key)
-        let meta: Map<String, String>!std::IoError = part.doc.metadata(io)
+        let meta: Map<String, String>!YamlError = yaml_fields(part.doc.yaml)
         if meta.error != null {
-            return invalid("${key}: invalid front matter", io)
+            return invalid(
+                "${key}: invalid front matter (line ${meta.error.line}): ${meta.error.message}",
+                io,
+            )
         }
         for item in meta.entries() {
             if !fields.contains("meta.${item.key}") {

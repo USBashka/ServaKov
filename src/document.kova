@@ -1,6 +1,4 @@
 import std
-import std::json
-import std::serde
 import std::unicode
 import std::utf8
 
@@ -185,26 +183,4 @@ fn (doc: Document).clean() String {
         start += line.len() + 1
     }
     return ""
-}
-
-// BaseLoader keeps YAML scalars as text (including dates, "on", "no", etc.).
-const YAML_READER: String = """
-    import json, sys, yaml
-    fields = yaml.load(sys.stdin, Loader=yaml.BaseLoader)
-    if not isinstance(fields, dict): sys.exit("expected a YAML mapping")
-    print(json.dumps({k: v if isinstance(v, str) else json.dumps(v, ensure_ascii=False) for k, v in fields.items()}))
-    """
-
-fn (doc: Document).metadata(io: std::Io) Map<String, String>!std::IoError {
-    if doc.yaml.trim().len() == 0 {
-        return Map<String, String>.new()
-    }
-    let data: String = try tool("python3", ["-I", "-c", YAML_READER], doc.yaml, io)
-    let fields: Map<String, String>!serde::DocumentError = json::deserialize<Map<String, String>>(
-        own data,
-    )
-    if fields.error != null {
-        return invalid("YAML: ${fields.error}", io)
-    }
-    return fields
 }

@@ -2,7 +2,7 @@ PREFIX ?= $(HOME)/.local
 CLI := kova-out/release/servakov
 SITE ?= demo
 
-.PHONY: all cli build dev serve install skill test browser verify
+.PHONY: all cli build dev serve install skill test browser verify bench
 
 all: build
 
@@ -35,3 +35,7 @@ browser: cli
 	python3 tests/browser.py
 
 verify: test browser
+
+bench: cli
+	python3 tests/benchmark.py --compile
+	python3 tests/latency.py

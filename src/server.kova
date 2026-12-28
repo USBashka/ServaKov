@@ -238,7 +238,7 @@ fn (app: App).watch(opts: Options, initial: String, stop: std::Stop, io: std::Io
             continue
         }
         previous = current.clone()
-        let attempt: !std::IoError = build(opts.root, opts.strict, opts.force, io)
+        let attempt: !std::IoError = opts.build(io)
         if attempt.error != null {
             if attempt.error != std::IoError.Corrupt {
                 stderr::print("ServaKov: ${attempt.error}\n", io)
@@ -262,7 +262,7 @@ fn (opts: Options).serve(io: std::Io) !std::IoError {
     var dist: String = path::resolve("${opts.root}/dist", try fs::cwd(io))
     if live {
         initial = try snapshot(opts.root, io)
-        try build(opts.root, opts.strict, opts.force, io)
+        try opts.build(io)
     } else if try fs::stat("${dist}/public", io) == null {
         dist = path::resolve(opts.root, try fs::cwd(io))
     }
@@ -278,8 +278,10 @@ fn (opts: Options).serve(io: std::Io) !std::IoError {
     var listener = try net::Listener.open(address, io)
     var routes = http::Routes<App>.new()
     routes->add(http::Method.Get, "/{path...}", public_file)
-    routes->add(http::Method.Get, "/api/{name}", api)
-    routes->add(http::Method.Post, "/api/{name}", api)
+    if !opts.static_only {
+        routes->add(http::Method.Get, "/api/{name}", api)
+        routes->add(http::Method.Post, "/api/{name}", api)
+    }
     if live {
         routes->add(http::Method.Get, "/__servakov/version", revision_endpoint)
     }

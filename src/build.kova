@@ -8,6 +8,7 @@ import std::serde
 
 struct Output {
     files: Map<String, String> = Map<String, String>.new(),
+    cache: Map<String, String> = Map<String, String>.new(),
     built: usize = 0,
     cached: usize = 0,
     compiled: usize = 0,
@@ -43,11 +44,25 @@ fn (out: Output).publish(root: String, io: std::Io) !std::IoError {
             try fs::remove("${root}/dist/${old}", io)
         }
     }
+    var changed = List<String>.new()
     for entry in out.files.entries() {
-        let file = "${root}/dist/${entry.key}"
-        try update_file(file, entry.value, io)
+        if try optional_file("${root}/dist/${entry.key}", io) != entry.value {
+            changed->push(entry.key.clone())
+        }
+    }
+    // Let independent atomic file replacements overlap. Do not schedule work for unchanged files or
+    // publish the manifest before all writes finish.
+    taskgroup (io, limit: 8) {
+        for key in changed {
+            try spawn write_file(own "${root}/dist/${key}", out.files.at(key), io)
+        }
+        for entry in out.cache.entries() {
+            try spawn write_file(entry.key, entry.value, io)
+        }
+    }
+    for entry in out.files.entries() {
         if entry.key.starts_with("api/") {
-            try fs::chmod(file, 0o755, io)
+            try fs::chmod("${root}/dist/${entry.key}", 0o755, io)
         }
     }
     try update_file(manifest, names, io)
@@ -73,6 +88,7 @@ fn (p: Project).assets(out: mut Output, io: std::Io) !std::IoError {
 // original handler and the author's files must remain immutable.
 fn (p: Project).handlers(out: mut Output, force: bool, io: std::Io) !std::IoError {
     let dir = "${p.root}/generated/server"
+    var version = ""
     for file in try files_under(dir, io) {
         if !file.ends_with(".kova") {
             continue
@@ -82,17 +98,17 @@ fn (p: Project).handlers(out: mut Output, force: bool, io: std::Io) !std::IoErro
             return invalid("expected generated/server/<snake_case>.kova: ${file}", io)
         }
         let source: String = try read_file("${dir}/${file}", io)
-        let version: String = try tool("kova", ["version"], "", io)
+        if version.len() == 0 {
+            version = try compiler(["version"], io)
+        }
         let hash: String = digest("release ${version}:${file}:${source}")
         let folder = "${p.root}/.servakov/bin/${hash}"
         let binary = "${folder}/out/${name}"
         if force || try fs::stat(binary, io) == null {
             try write_file("${folder}/${file}", source, io)
-            try tool("kova", ["check", "${folder}/${file}"], "", io)
-            let built: String = try tool(
-                "kova",
+            try compiler(["check", "${folder}/${file}"], io)
+            let built: String = try compiler(
                 ["build", "--release", "--out-dir=${folder}/out", "${folder}/${file}"],
-                "",
                 io,
             )
             if built.trim().len() == 0 {
@@ -131,7 +147,7 @@ fn (p: Project).cached_page(
         }
     }
     let page: Page = try p.render_page(layers, lang, links, io)
-    try write_file(file, try encode(page, io), io)
+    out.cache->put(own file, try encode(page, io))
     out.built += 1
     return page
 }
@@ -142,7 +158,7 @@ fn one_line(text: String) String {
 
 fn (p: Project).pages(out: mut Output, force: bool, io: std::Io) !std::IoError {
     let styled: bool = out.files.contains("public/style.css")
-    let seed = "html-v2 ${kova_toml::VERSION} ${styled} ${try encode(p.config, io)}"
+    let seed = "html-v3 ${kova_toml::VERSION} ${styled} ${try encode(p.config, io)}"
     var index = "# ${one_line(p.config.title)}\n\n"
     for file in p.sources.items() {
         if path::basename(file) == "template.html.md" {
@@ -174,15 +190,18 @@ fn (p: Project).pages(out: mut Output, force: bool, io: std::Io) !std::IoError {
     try out->add("public/llms.txt", own index, io)
 }
 
-fn build(root: String, strict: bool, force: bool, io: std::Io) !std::IoError {
+fn (opts: Options).build(io: std::Io) !std::IoError {
+    let root: String = opts.root
     try fs::mkdir("${root}/.servakov", io)
     hold try fs::Lock.open("${root}/.servakov/build.lock", io.within(30s)) {
         let project = try Project.open(root, io)
-        try project.validate(strict, io)
+        try project.validate(opts.strict, io)
         var out = Output{ .. }
         try project.assets(mut out, io)
-        try project.pages(mut out, force, io)
-        try project.handlers(mut out, force, io)
+        try project.pages(mut out, opts.force, io)
+        if !opts.static_only {
+            try project.handlers(mut out, opts.force, io)
+        }
         try out.publish(root, io)
         try stdout::print(
             "ServaKov → ${root}/dist   pages ${out.built} built, ${out.cached} cached   api ${out.compiled} built, ${out.reused} cached\n",

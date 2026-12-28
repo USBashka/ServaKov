@@ -1,0 +1,93 @@
+import std::testing
+
+test "YAML scalars and comments preserve textual values" {
+    let source = r"""
+        # an editorial comment
+        title: 'Путь: О''Брайен #1'  # trailing
+        "дата": 2026-01-02
+        status: on
+        count: 003
+        text: "hello\n\u0410\U0001F332"
+        path: https://example.org/#lake
+        nothing:
+        """
+    let fields: Map<String, String> = try yaml_fields(source)
+    testing::expect(fields.at("title") == "Путь: О'Брайен #1")
+    testing::expect(fields.at("дата") == "2026-01-02")
+    testing::expect(fields.at("status") == "on")
+    testing::expect(fields.at("count") == "003")
+    testing::expect(fields.at("text") == "hello\nА🌲")
+    testing::expect(fields.at("path") == "https://example.org/#lake")
+    testing::expect(fields.at("nothing") == "")
+}
+
+test "folding, chomping and indented lines" {
+    let fields: Map<String, String> = try yaml_fields("""
+        title: >-
+          Первая
+          строка.
+
+          Второй абзац.
+        body: |
+          текст
+            с отступом
+          # комментарий в тексте
+        last: |+
+          a
+
+        next: b
+        """)
+    testing::expect(fields.at("title") == "Первая строка.\nВторой абзац.")
+    testing::expect(
+        fields.at("body")
+        == "текст\n  с отступом\n# комментарий в тексте\n",
+    )
+    testing::expect(fields.at("last") == "a\n\n")
+    testing::expect(fields.at("next") == "b")
+}
+
+test "YAML block and flow collections" {
+    let fields: Map<String, String> = try yaml_fields("""
+        author:
+          name: Алексей
+          meta: {active: true, colors: [red, "blue, grey"]}
+        tags:
+        - one
+        - two
+        topics: [
+          лето, осень,
+          зима
+        ]
+        items:
+          - id: 007
+            title: Море
+          - id: 9
+            title: Лес
+        """)
+    testing::expect(fields.at("tags") == """["one","two"]""")
+    testing::expect(fields.at("topics") == """["лето","осень","зима"]""")
+    testing::expect(
+        fields.at("author")
+        == """{"name":"Алексей","meta":{"active":"true","colors":["red","blue, grey"]}}""",
+    )
+    testing::expect(
+        fields.at("items") == """[{"id":"007","title":"Море"},{"id":"9","title":"Лес"}]""",
+    )
+}
+
+test "invalid YAML fails at the relevant line" {
+    for s in [
+        "oops",
+        "bad: [x",
+        "- first",
+        "n: 1\nn: 2",
+        "k: 'oops",
+        "a: !tag here",
+        "a: *alias",
+        "a:\n\tb: 1",
+    ] {
+        testing::expect(yaml_fields(s).error != null)
+    }
+    let bad: Map<String, String>!YamlError = yaml_fields("title: Title\nbad: [x")
+    testing::expect(bad.error != null && bad.error.line == 2)
+}

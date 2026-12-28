@@ -1,0 +1,201 @@
+import std
+import std::ascii
+import std::json
+import std::utf8
+
+// Front matter has a textual schema. All scalars, including dates and numbers, remain strings. Only
+// compound fields get serialized to JSON for templates.
+struct YamlError implements std::Error {
+    line: usize,
+    message: String,
+}
+
+struct Flow {
+    text: String,
+    line: usize,
+    pos: usize = 0,
+}
+
+fn (f: Flow).problem(message: String) YamlError {
+    return YamlError{ line: f.line, message: message.clone() }
+}
+
+fn (f: mut Flow)->skip_space() {
+    for f.pos < f.text.len() && ascii::is_space(f.text[f.pos]) {
+        f.pos += 1
+    }
+}
+
+fn (f: mut Flow)->eat(b: u8) bool {
+    if f.text.get(f.pos) == b {
+        f.pos += 1
+        return true
+    }
+    return false
+}
+
+fn (f: mut Flow)->escape(out: mut String) !YamlError {
+    if f.pos == f.text.len() {
+        return f.problem("missing character after backslash")
+    }
+    let b: u8 = f.text[f.pos]
+    f.pos += 1
+    match b {
+        '"', '\\', '/', ' ' => out->push(b)
+        'n' => out->append("\n")
+        't', '\t' => out->append("\t")
+        'r' => out->append("\r")
+        '0' => out->push(0)
+        'a' => out->push(7)
+        'b' => out->push(8)
+        'v' => out->push(11)
+        'f' => out->push(12)
+        'e' => out->push(27)
+        'N' => utf8::push(mut out, 0x85)
+        '_' => utf8::push(mut out, 0xa0)
+        'L' => utf8::push(mut out, 0x2028)
+        'P' => utf8::push(mut out, 0x2029)
+        'x', 'u', 'U' => {
+            var n: usize = 2
+            if b == 'u' {
+                n = 4
+            } else if b == 'U' {
+                n = 8
+            }
+            if f.pos + n > f.text.len() {
+                return f.problem("incomplete hexadecimal escape")
+            }
+            let cp: ?u32 = u32.parse_hex(f.text[f.pos..<(f.pos + n)])
+            if cp == null || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff) {
+                return f.problem("invalid Unicode escape")
+            }
+            utf8::push(mut out, cp)
+            f.pos += n
+        }
+        _ => return f.problem("invalid escape")
+    }
+}
+
+fn (f: mut Flow)->quoted(quote: u8) String!YamlError {
+    f.pos += 1
+    var value = ""
+    for f.pos < f.text.len() {
+        let b: u8 = f.text[f.pos]
+        f.pos += 1
+        if b == quote {
+            if quote == '\'' && f->eat(quote) {
+                value->push(quote)
+                continue
+            }
+            return value
+        }
+        if b == '\\' && quote == '"' {
+            try f->escape(mut value)
+        } else {
+            value->push(b)
+        }
+    }
+    return f.problem("unclosed quoted scalar")
+}
+
+fn (f: mut Flow)->scalar(key: bool, nested: bool) String!YamlError {
+    f->skip_space()
+    let start: usize = f.pos
+    if start == f.text.len() {
+        return f.problem("missing scalar")
+    }
+    match f.text[start] {
+        '\'', '"' => {
+            let quote: u8 = f.text[start]
+            return try f->quoted(quote)
+        }
+        '!', '*', '&' => return f.problem("tags, aliases and anchors are not supported")
+        '[', '{', ']', '}', ',', '|', '>' => return f.problem("expected a scalar")
+        _ => {}
+    }
+    for f.pos < f.text.len() {
+        let b: u8 = f.text[f.pos]
+        if b == '#' && (f.pos == start || ascii::is_space(f.text[f.pos - 1])) {
+            break
+        }
+        if nested && (b == ',' || b == ']' || b == '}') {
+            break
+        }
+        if b == ':' && (f.pos + 1 == f.text.len() || ascii::is_space(f.text[f.pos + 1])) {
+            if !key {
+                return f.problem("quote a scalar containing a colon followed by a space")
+            }
+            break
+        }
+        f.pos += 1
+    }
+    let value: String = f.text[start..<f.pos].trim_end()
+    if value.len() == 0 {
+        return f.problem("empty scalar")
+    }
+    return value.clone()
+}
+
+fn (f: mut Flow)->mapping_key(nested: bool) String!YamlError {
+    let key: String = try f->scalar(true, nested)
+    f->skip_space()
+    if !f->eat(':') {
+        return f.problem("expected a mapping key followed by ':'")
+    }
+    f->skip_space()
+    return key
+}
+
+fn (f: mut Flow)->value(depth: usize, nested: bool) json::Value!YamlError {
+    if depth > 32 {
+        return f.problem("too many nested YAML collections")
+    }
+    f->skip_space()
+    if f->eat('[') {
+        var items = List<json::Value>.new()
+        f->skip_space()
+        for !f->eat(']') {
+            items->push(try f->value(depth + 1, true))
+            f->skip_space()
+            if !f->eat(',') {
+                if !f->eat(']') {
+                    return f.problem("expected ',' or ']' in sequence")
+                }
+                break
+            }
+            f->skip_space()
+        }
+        return json::Value.List{ items: own items }
+    }
+    if f->eat('{') {
+        var fields = Map<String, json::Value>.new()
+        f->skip_space()
+        for !f->eat('}') {
+            let key: String = try f->mapping_key(true)
+            if fields.contains(key) {
+                return f.problem("duplicate key '${key}'")
+            }
+            fields->put(own key, try f->value(depth + 1, true))
+            f->skip_space()
+            if !f->eat(',') {
+                if !f->eat('}') {
+                    return f.problem("expected ',' or '}' in mapping")
+                }
+                break
+            }
+            f->skip_space()
+        }
+        return json::Value.Object{ members: own fields }
+    }
+    return json::Value.Text{ value: try f->scalar(false, nested) }
+}
+
+fn inline_yaml(raw: String, line: usize, depth: usize) json::Value!YamlError {
+    var flow = Flow{ text: raw.clone(), line: line, .. }
+    let value: json::Value = try flow->value(depth, false)
+    flow->skip_space()
+    if flow.pos < flow.text.len() && flow.text[flow.pos] != '#' {
+        return flow.problem("unexpected text after YAML value")
+    }
+    return value
+}

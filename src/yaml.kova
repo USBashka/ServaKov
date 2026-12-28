@@ -1,0 +1,229 @@
+import std::ascii
+import std::json
+import std::utf8
+
+struct Yaml {
+    lines: List<String> = List<String>.new(),
+    pos: usize = 0,
+}
+
+fn yaml_item(text: String) bool {
+    return text == "-" || text.starts_with("- ") || text.starts_with("-\t")
+}
+
+fn (y: Yaml).problem(message: String) YamlError {
+    return YamlError{ line: y.pos + 1, message: message.clone() }
+}
+
+fn (y: mut Yaml)->skip_blanks() {
+    for y.pos < y.lines.len() {
+        let line: String = y.lines[y.pos].trim_start()
+        if line.len() != 0 && !line.starts_with("#") {
+            break
+        }
+        y.pos += 1
+    }
+}
+
+fn (y: Yaml).indent() usize!YamlError {
+    let line: String = y.lines[y.pos]
+    let width: usize = run_length(line, ' ')
+    if line.get(width) == '\t' {
+        return y.problem("use spaces for YAML indentation")
+    }
+    return width
+}
+
+// Read literal (|) and folded (>) scalars before dropping blank or comment lines. A newline
+// adjacent to more-indented content is preserved even in folded style.
+fn (y: mut Yaml)->multiline(header: String, parent: usize) String!YamlError {
+    var width: usize = 0
+    var chomp: u8 = 0
+    for b in header[1..].bytes() {
+        if ascii::is_space(b) {
+            break
+        }
+        if b >= '1' && b <= '9' && width == 0 {
+            width = parent + usize(b - '0')
+        } else if (b == '+' || b == '-') && chomp == 0 {
+            chomp = b
+        } else {
+            return YamlError{ line: y.pos, message: "invalid block scalar header" }
+        }
+    }
+    var out = ""
+    var empty: usize = 0
+    var previous_indented = false
+    for y.pos < y.lines.len() {
+        let line: String = y.lines[y.pos]
+        let n: usize = run_length(line, ' ')
+        if n == line.len() {
+            empty += 1
+            y.pos += 1
+            continue
+        }
+        if n <= parent {
+            break
+        }
+        if width == 0 {
+            width = n
+        }
+        if n < width {
+            return y.problem("inconsistent block scalar indentation")
+        }
+        if out.len() > 0 {
+            if header[0] == '|' || n > width || previous_indented {
+                out->append("\n")
+            } else if empty == 0 {
+                out->append(" ")
+            }
+        }
+        out->append("\n".repeat(empty))
+        out->append(line[width..])
+        previous_indented = n > width
+        empty = 0
+        y.pos += 1
+    }
+    if chomp != '-' && out.len() > 0 {
+        out->append("\n")
+    }
+    if chomp == '+' {
+        out->append("\n".repeat(empty))
+    }
+    return out
+}
+
+fn (y: mut Yaml)->child(
+    raw: String,
+    parent: usize,
+    depth: usize,
+    allow_flat_list: bool,
+) json::Value!YamlError {
+    let line: usize = y.pos
+    let value: String = raw.trim()
+    if value.len() == 0 || value.starts_with("#") {
+        y->skip_blanks()
+        if y.pos < y.lines.len() {
+            let width: usize = try y.indent()
+            if (
+                width > parent
+                || (allow_flat_list && width == parent && yaml_item(y.lines[y.pos].trim()))
+            ) {
+                return try y->collection(width, depth + 1)
+            }
+        }
+        return json::Value.Text{ value: "" }
+    }
+    if value[0] == '|' || value[0] == '>' {
+        return json::Value.Text{ value: try y->multiline(value, parent) }
+    }
+    // Continuation lines of plain scalars and flow collections fold to spaces.
+    var joined: String = value.clone()
+    for y.pos < y.lines.len() {
+        let extra: String = y.lines[y.pos].trim()
+        let width: usize = try y.indent()
+        let closing: bool = (
+            (value[0] == '[' && extra.starts_with("]"))
+            || (value[0] == '{' && extra.starts_with("}"))
+        )
+        if extra.len() == 0 || width < parent || (width == parent && !closing) {
+            break
+        }
+        if !extra.starts_with("#") {
+            joined->append(" ${extra}")
+        }
+        y.pos += 1
+    }
+    return try inline_yaml(joined, line, depth)
+}
+
+fn (y: mut Yaml)->collection(indent: usize, depth: usize) json::Value!YamlError {
+    if depth > 32 {
+        return y.problem("too many nested YAML collections")
+    }
+    let list: bool = yaml_item(y.lines[y.pos].trim())
+    var items = List<json::Value>.new()
+    var fields = Map<String, json::Value>.new()
+    for y.pos < y.lines.len() {
+        y->skip_blanks()
+        if y.pos == y.lines.len() {
+            break
+        }
+        let width: usize = try y.indent()
+        if width < indent {
+            break
+        }
+        if width != indent {
+            return y.problem("unexpected indentation")
+        }
+        let line: String = y.lines[y.pos][width..].trim_end().clone()
+        if yaml_item(line) != list {
+            break
+        }
+        if list {
+            let rest: String = line[1..].trim_start()
+            var probe = Flow{ text: rest.clone(), line: y.pos + 1, .. }
+            if yaml_item(rest) || probe->mapping_key(false).error == null {
+                // In "- key: value" the key aligns with the next line's keys.
+                let nested: usize = width + line.len() - rest.len()
+                y.lines[y.pos] = " ".repeat(nested)
+                y.lines[y.pos]->append(rest)
+                items->push(try y->collection(nested, depth + 1))
+            } else {
+                y.pos += 1
+                items->push(try y->child(rest, width, depth, false))
+            }
+        } else {
+            var flow = Flow{ text: line.clone(), line: y.pos + 1, .. }
+            let key: String = try flow->mapping_key(false)
+            if fields.contains(key) {
+                return y.problem("duplicate key '${key}'")
+            }
+            y.pos += 1
+            fields->put(own key, try y->child(line[flow.pos..], width, depth, true))
+        }
+    }
+    if list {
+        return json::Value.List{ items: own items }
+    }
+    return json::Value.Object{ members: own fields }
+}
+
+fn yaml_fields(raw: String) Map<String, String>!YamlError {
+    var fields = Map<String, String>.new()
+    if !utf8::is_valid(raw) {
+        return YamlError{ line: 1, message: "invalid UTF-8" }
+    }
+    var parser = Yaml{ .. }
+    for line in raw.lines() {
+        parser.lines->push(line.clone())
+    }
+    parser->skip_blanks()
+    if parser.pos == parser.lines.len() {
+        return fields
+    }
+    let root: json::Value
+    if parser.lines[parser.pos].trim_start().starts_with("{") {
+        root = try inline_yaml(parser.lines[parser.pos..].join(" "), parser.pos + 1, 0)
+    } else {
+        let indent: usize = try parser.indent()
+        root = try parser->collection(indent, 0)
+        if parser.pos != parser.lines.len() {
+            return parser.problem("unexpected top-level YAML entry")
+        }
+    }
+    match root {
+        json::Value.Object => {
+            for pair in root.members.entries() {
+                let text: ?String = pair.value.text()
+                if text == null {
+                    fields->put(pair.key.clone(), "${pair.value}")
+                } else {
+                    fields->put(pair.key.clone(), text.clone())
+                }
+            }
+        }
+        _ => return YamlError{ line: 1, message: "front matter must be a mapping" }
+    }
+    return fields
+}

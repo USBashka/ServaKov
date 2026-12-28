@@ -1,0 +1,120 @@
+import std::testing
+
+test "Russian headings, inline styles, entities and code" {
+    let html: String = markdown("""
+        # Глава первая
+        ## Глава первая ##
+        **Один _два_** и ~~три~~. Файл `my_name.txt`, 2 < 5 &amp; 6 > 1.
+
+        Тема
+        ====
+
+        Подзаголовок
+        ---
+
+        ***
+        """)
+    testing::expect(
+        html.contains("<h1 id=\"глава-первая\">Глава первая</h1>"),
+    )
+    testing::expect(
+        html.contains("<h2 id=\"глава-первая-1\">Глава первая</h2>"),
+    )
+    testing::expect(html.contains("<strong>Один <em>два</em></strong> и <del>три</del>"))
+    testing::expect(html.contains("<code>my_name.txt</code>, 2 &lt; 5 &amp; 6 &gt; 1."))
+    testing::expect(html.contains("<h1 id=\"тема\">Тема</h1>"))
+    testing::expect(
+        html.contains("<h2 id=\"подзаголовок\">Подзаголовок</h2>"),
+    )
+    testing::expect(html.ends_with("<hr />\n"))
+}
+
+test "links, references, images, autolinks and footnotes" {
+    let html: String = markdown("""
+        [Сайт][Org] и [*ссылка*](/a(b)?a=1&b=2 "заголовок").
+        ![A "B"](/a.webp) <https://example.org>[^1]
+
+        [org]: https://example.org/ru
+        [^1]: Это **сноска**.
+        """)
+    testing::expect(html.contains("<a href=\"https://example.org/ru\">Сайт</a>"))
+    testing::expect(
+        html.contains(
+            "<a href=\"/a(b)?a=1&amp;b=2\" title=\"заголовок\"><em>ссылка</em></a>",
+        ),
+    )
+    testing::expect(html.contains("<img src=\"/a.webp\" alt=\"A &quot;B&quot;\" />"))
+    testing::expect(html.contains("<a href=\"https://example.org\">https://example.org</a>"))
+    testing::expect(html.contains("href=\"#fn-1\""))
+    testing::expect(html.contains("id=\"fn-1\">Это <strong>сноска</strong>."))
+}
+
+test "lists, task state and block quotes" {
+    let html: String = markdown("""
+        3. Альфа
+           - [x] Сходить
+             к реке
+           - [ ] Вернуться
+        4. Омега
+
+        > Пример **цитаты**
+        >
+        > Второй абзац.
+        """)
+    testing::expect(html.contains("<ol start=\"3\">"))
+    testing::expect(html.contains("<ul class=\"task-list\">"))
+    testing::expect(html.contains("disabled checked /> Сходить к реке"))
+    testing::expect(html.contains("disabled /> Вернуться"))
+    testing::expect(html.contains("<li>Омега</li>"))
+    testing::expect(
+        html.contains(
+            "<blockquote>\n<p>Пример <strong>цитаты</strong></p>\n<p>Второй абзац.</p>",
+        ),
+    )
+}
+
+test "tables keep pipes inside escapes and code" {
+    let html: String = markdown(r"""
+        | A | B | C |
+        |:--|:-:|--:|
+        | **1** | `x|y` | a\|b |
+        """)
+    testing::expect(html.contains("<table>"))
+    testing::expect(html.contains("<td style=\"text-align: left;\"><strong>1</strong></td>"))
+    testing::expect(html.contains("<td style=\"text-align: center;\"><code>x|y</code></td>"))
+    testing::expect(html.contains("<td style=\"text-align: right;\">a|b</td>"))
+}
+
+test "literal fences, code, escaped punctuation and trusted HTML" {
+    let html: String = markdown(r"""
+        <article class="frame">
+
+        ```kova
+        [test]: link
+        a < 3 && b > 4
+        ```
+
+        `` a`b `` \*текст\* <mark>важно</mark>
+
+        </article>
+        """)
+    testing::expect(html.starts_with("<article class=\"frame\">\n"))
+    testing::expect(
+        html.contains(
+            "<pre><code class=\"language-kova\">[test]: link\na &lt; 3 &amp;&amp; b &gt; 4\n</code></pre>",
+        ),
+    )
+    testing::expect(html.contains("<code>a`b</code> *текст* <mark>важно</mark>"))
+    testing::expect(html.ends_with("</article>\n"))
+}
+
+test "malformed inline punctuation stays readable" {
+    testing::expect(markdown("а_б **без конца") == "<p>а_б **без конца</p>\n")
+    testing::expect(markdown("А  \nБ").contains("<br />\nБ"))
+    testing::expect(markdown("[link](broken").contains("[link](broken"))
+    testing::expect(markdown("`не код").contains("`не код"))
+    testing::expect(
+        markdown("Подпись\nв две строки")
+        == "<p>Подпись в две строки</p>\n",
+    )
+}

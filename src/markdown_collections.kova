@@ -1,0 +1,218 @@
+import std::ascii
+
+struct Bullet {
+    indent: usize,
+    width: usize,
+    mark: u8,
+    number: ?usize = null,
+}
+
+// Leading spaces belong to the container. A nested marker is recognized only after stripping the
+// parent's marker width from its continuation lines.
+fn bullet(line: String) ?Bullet {
+    let indent: usize = run_length(line, ' ')
+    if indent > 3 || indent == line.len() {
+        return null
+    }
+    var end: usize = indent
+    var number: ?usize = null
+    if ascii::is_digit(line[end]) {
+        for end < line.len() && ascii::is_digit(line[end]) {
+            end += 1
+        }
+        if end - indent > 9 || (line.get(end) != '.' && line.get(end) != ')') {
+            return null
+        }
+        number = usize.parse(line[indent..<end])
+    } else if line[end] != '-' && line[end] != '+' && line[end] != '*' {
+        return null
+    }
+    let mark: u8 = line[end]
+    end += 1
+    if end < line.len() && !ascii::is_space(line[end]) {
+        return null
+    }
+    let width: usize = end + run_length(line[end..], ' ')
+    if line.get(end) == '\t' {
+        return Bullet{ indent: indent, width: end + 1, mark: mark, number: number }
+    }
+    return Bullet{ indent: indent, width: width, mark: mark, number: number }
+}
+
+struct ListItem {
+    lines: List<String>,
+    task: String,
+}
+
+struct Block {
+    end: usize,
+    html: String,
+}
+
+fn (md: mut Markdown)->list_block(lines: []String, at: usize, level: usize, first: Bullet) Block {
+    var items = List<ListItem>.new()
+    var loose = false
+    var i: usize = at
+    var has_tasks = false
+    for i < lines.len() {
+        let marker: ?Bullet = bullet(lines[i])
+        if (
+            marker == null
+            || marker.indent != first.indent
+            || marker.mark != first.mark
+            || divider(lines[i])
+        ) {
+            break
+        }
+        let text: String = lines[i][marker.width..]
+        var task = ""
+        var offset: usize = 0
+        if text.starts_with("[ ] ") || text.starts_with("[x] ") || text.starts_with("[X] ") {
+            has_tasks = true
+            task = "<input type=\"checkbox\" disabled"
+            if text[1] != ' ' {
+                task->append(" checked")
+            }
+            task->append(" /> ")
+            offset = 4
+        }
+        var body = List<String>.new()
+        body->push(text[offset..].clone())
+        i += 1
+        var gap = false
+        for i < lines.len() {
+            if lines[i].trim().len() == 0 {
+                gap = true
+                i += 1
+                continue
+            }
+            let n: usize = run_length(lines[i], ' ')
+            if n < marker.width {
+                let next: ?Bullet = bullet(lines[i])
+                if next != null && next.indent == first.indent && next.mark == first.mark {
+                    if gap {
+                        loose = true
+                    }
+                    break
+                }
+                if gap || block_start(lines[i]) {
+                    break
+                }
+            }
+            if gap {
+                loose = true
+                body->push("")
+                gap = false
+            }
+            if n >= marker.width {
+                body->push(lines[i][marker.width..].clone())
+            } else {
+                body->push(lines[i].trim_start().clone())
+            }
+            i += 1
+        }
+        items->push(ListItem{ lines: own body, task: own task })
+    }
+    var tag = "ul"
+    var attrs = ""
+    if first.number != null {
+        tag = "ol"
+        if first.number != 1 {
+            attrs->append(" start=\"${first.number}\"")
+        }
+    }
+    if has_tasks {
+        attrs->append(" class=\"task-list\"")
+    }
+    var out = "<${tag}${attrs}>\n"
+    for item in items {
+        let body: String = md->blocks(item.lines, level + 1, !loose)
+        out->append("<li>${item.task}${body.trim_end()}</li>\n")
+    }
+    out->append("</${tag}>\n")
+    return Block{ end: i, html: own out }
+}
+
+fn table_cells(raw: String) List<String> {
+    let text: String = raw.trim().trim_prefix("|")
+    var cells = List<String>.new()
+    var start: usize = 0
+    var i: usize = 0
+    for i < text.len() {
+        if text[i] == '\\' {
+            i += 2
+            continue
+        }
+        if text[i] == '`' {
+            let n: usize = run_length(text[i..], '`')
+            i = (span_end(text, i, n) ?? i) + n
+            continue
+        }
+        if text[i] == '|' {
+            cells->push(text[start..<i].trim().clone())
+            start = i + 1
+        }
+        i += 1
+    }
+    if start < text.len() {
+        cells->push(text[start..].trim().clone())
+    }
+    return cells
+}
+
+fn table_alignments(line: String) List<String> {
+    var align = List<String>.new()
+    for part in table_cells(line) {
+        let rule: String = part.trim_prefix(":").trim_suffix(":")
+        if rule.len() == 0 || run_length(rule, '-') != rule.len() {
+            return List<String>.new()
+        }
+        var side = ""
+        if part.starts_with(":") && part.ends_with(":") {
+            side = "center"
+        } else if part.ends_with(":") {
+            side = "right"
+        } else if part.starts_with(":") {
+            side = "left"
+        }
+        if side.len() > 0 {
+            align->push(" style=\"text-align: ${side};\"")
+        } else {
+            align->push("")
+        }
+    }
+    return align
+}
+
+fn (md: mut Markdown)->table_row(cells: []String, align: []String, tag: String, out: mut String) {
+    out->append("<tr>")
+    for index, attr in align {
+        out->append("<${tag}${attr}>")
+        if index < cells.len() {
+            out->append(md->inline(cells[index], 0))
+        }
+        out->append("</${tag}>")
+    }
+    out->append("</tr>\n")
+}
+
+fn (md: mut Markdown)->table(lines: []String, at: usize) ?Block {
+    if at + 1 >= lines.len() || !lines[at].contains("|") || !lines[at + 1].contains("|") {
+        return null
+    }
+    let align: List<String> = table_alignments(lines[at + 1])
+    let header: List<String> = table_cells(lines[at])
+    if align.len() == 0 || header.len() != align.len() {
+        return null
+    }
+    var out = "<table>\n<thead>\n"
+    md->table_row(header, align, "th", mut out)
+    out->append("</thead>\n<tbody>\n")
+    var i: usize = at + 2
+    for i < lines.len() && lines[i].contains("|") && !block_start(lines[i]) {
+        md->table_row(table_cells(lines[i]), align, "td", mut out)
+        i += 1
+    }
+    out->append("</tbody>\n</table>\n")
+    return Block{ end: i, html: own out }
+}

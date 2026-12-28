@@ -107,17 +107,17 @@ fn encode(value: serde::Serialize, io: std::Io) String!std::IoError {
     return raw
 }
 
-fn tool(program: String, args: []String, input: String, io: std::Io) String!std::IoError {
-    let cmd = process::Command.new(program, args)
-    let out: process::Output!std::IoError = cmd.run(
-        process::Stdin.Bytes{ bytes: input.clone() },
-        io.within(60s),
-    )
+fn compiler(args: []String, io: std::Io) String!std::IoError {
+    let cmd = process::Command.new("kova", args)
+    let out: process::Output!std::IoError = cmd.run(process::Stdin.Empty, io.within(60s))
+    if out.error == std::IoError.UnknownProgram {
+        return invalid("API handlers require the Kova compiler. Install kova or use --static", io)
+    }
     if out.error != null {
-        return invalid("${program}: ${out.error}", io)
+        return invalid("kova: ${out.error}", io)
     }
     if out.exit != process::Exit.Exited{ code: 0 } {
-        return invalid("${program}: ${out.stderr.trim()} ${out.stdout.trim()}", io)
+        return invalid("kova: ${out.stderr.trim()} ${out.stdout.trim()}", io)
     }
     return out.stdout
 }

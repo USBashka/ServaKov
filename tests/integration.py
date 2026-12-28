@@ -5,7 +5,6 @@ import contextlib
 import hashlib
 import http.client
 import json
-import os
 from pathlib import Path
 import shutil
 import socket
@@ -18,9 +17,10 @@ ROOT = Path(__file__).resolve().parents[1]
 CLI = ROOT / "kova-out/release/servakov"
 
 
-def cli(action, folder, *options, succeeds=True):
+def cli(action, folder, *options, succeeds=True, isolated=False):
     process = subprocess.run(
-        [CLI, action, folder, *options], text=True, capture_output=True, timeout=40
+        [CLI, action, folder, *options], text=True, capture_output=True, timeout=40,
+        env={"PATH": ""} if isolated else None,
     )
     if (process.returncode == 0) != succeeds:
         raise AssertionError(f"{process.args}\n{process.stdout}\n{process.stderr}")
@@ -60,14 +60,17 @@ def request(port, path, method="GET", headers=None, body=None):
 
 
 @contextlib.contextmanager
-def server(folder, dev=False):
+def server(folder, dev=False, static=False):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
-    # The production server cannot resolve kova, pandoc or python3 from PATH.
-    env = os.environ.copy() if dev else {"PATH": "/no-programs"}
+    # Neither the production server nor the static development server needs tools.
+    env = {"PATH": ""}
+    args = [CLI, "dev" if dev else "serve", folder, "--port", str(port)]
+    if static:
+        args.append("--static")
     with subprocess.Popen(
-        [CLI, "dev" if dev else "serve", folder, "--port", str(port)],
+        args,
         cwd=folder.parent, env=env, stdout=subprocess.DEVNULL,
     ) as process:
         try:
@@ -92,6 +95,59 @@ class ServaKov(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name) / "сайт с пробелами"
+
+    def test_static_build_with_no_tools(self):
+        root = self.root
+        cli("init", root, isolated=True)
+        write(root / "pages/index.html.md", """---
+title: "Тропы: весна"
+tags: [скалы, озёра]
+---
+# Дневник
+
+| Тропа | Км |
+|---|---:|
+| **К реке** | 7 |
+
+- [x] Кофе
+- [ ] Карта
+""")
+        self.assertIn("1 built", cli("build", root, "--strict", isolated=True))
+        page = (root / "dist/public/index.html").read_text()
+        self.assertIn("<title>Тропы: весна</title>", page)
+        self.assertIn("<table>", page)
+        self.assertIn("<strong>К реке</strong>", page)
+        self.assertIn("checkbox", page)
+        self.assertIn("0 built, 1 cached", cli("build", root, isolated=True))
+
+    def test_static_export_of_dynamic_project(self):
+        root = self.root
+        shutil.copytree(ROOT / "demo", root, ignore=shutil.ignore_patterns("dist", ".servakov"))
+        before = fingerprint(root / "pages"), fingerprint(root / "generated")
+        self.assertIn("--static", cli("build", root, isolated=True, succeeds=False))
+        self.assertIn("4 built", cli("build", root, "--static", "--strict", isolated=True))
+        self.assertFalse((root / "dist/api/views").exists())
+        self.assertIn("Moraine Lake", (root / "dist/public/en/index.html").read_text())
+        self.assertIn("Галерея", (root / "dist/public/index.md").read_text())
+        self.assertEqual(before, (fingerprint(root / "pages"), fingerprint(root / "generated")))
+        with server(root) as port:
+            self.assertEqual(request(port, "/api/views?id=16")[0], 404)
+            self.assertEqual(request(port, "/_components/gallery.js")[0], 200)
+
+    def test_static_switch_preserves_data_and_cached_handler(self):
+        root = self.root
+        dist = demo(root)
+        endpoint = "/api/views?id=16"
+        with server(dist) as port:
+            self.assertEqual(json.loads(request(port, endpoint, "POST")[2]), {"views": 1})
+        with server(dist, static=True) as port:
+            self.assertEqual(request(port, endpoint)[0], 404)
+        self.assertTrue((dist / "api/views").is_file())
+        self.assertIn("api 0 built, 0 cached", cli("build", root, "--static", isolated=True))
+        self.assertFalse((dist / "api/views").exists())
+        self.assertIn("api 0 built, 1 cached", cli("build", root))
+        with server(dist) as port:
+            self.assertEqual(json.loads(request(port, endpoint)[2]), {"views": 1})
 
     def test_build(self):
         root = self.root

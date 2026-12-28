@@ -20,6 +20,7 @@ const USAGE: String = """
     DIR defaults to the current directory. For serve, the path to dist also works.
     --strict          Fail on pending transforms, components or translations
     --force           Ignore the page and server caches
+    --static          Skip API handlers, even if generated/server exists
     --host HOST       Listen address (127.0.0.1)
     -p, --port PORT   TCP port (3000)
 
@@ -30,6 +31,7 @@ struct Options {
     root: String = ".",
     strict: bool = false,
     force: bool = false,
+    static_only: bool = false,
     host: String = "127.0.0.1",
     port: String = "3000",
 }
@@ -56,6 +58,7 @@ fn Options.parse(args: []String) Options!flags::FlagError {
                     "--host" => opts.host = try parser->value()
                     "--strict" => opts.strict = true
                     "--force" => opts.force = true
+                    "--static" => opts.static_only = true
                     "--version" => opts.action = "version"
                     "-h", "--help" => return Options{ .. }
                     _ => return flags::FlagError.UnknownFlag{ flag: own arg.name }
@@ -107,7 +110,7 @@ fn dispatch(args: []String, io: std::Io) u8!std::IoError {
             try stdout::print("${try encode(project.jobs, io)}\n", io)
         }
         "dev", "serve" => try opts.serve(io)
-        "build" => try build(opts.root, opts.strict, opts.force, io)
+        "build" => try opts.build(io)
         "version" => try stdout::print("ServaKov ${kova_toml::VERSION}\n", io)
         "help" => try stdout::print(USAGE, io)
         _ => {
