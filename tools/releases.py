@@ -1,20 +1,22 @@
-"""Build the full Kova 0.3.2 release matrix on Linux x86-64 via make release."""
+"""Package the five native CLIs and the browser renderer via make release."""
+import gzip
 import hashlib
+import io
 from pathlib import Path
-import shutil
 import struct
 import subprocess
+import tarfile
 import tempfile
 import zipfile
 
-from package_site import CLI, OUT, ROOT, native_archive
-
+ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / "kova-out/release-assets"
+SKILL = Path(".agents/skills/servakov/SKILL.md")
 TARGETS = ("linux-x86_64", "linux-arm64", "macos-arm64", "windows-x86_64", "windows-arm64")
 
 
 def check_arch(binary, target):
-    """Check the machine type in the executable itself, including the demo handler."""
+    """Check the machine type in the executable itself."""
     data = binary.read_bytes()
     if target.startswith("linux-"):
         valid = data[:6] == b"\x7fELF\x02\x01" and struct.unpack_from("<H", data, 18)[0] == (
@@ -30,52 +32,48 @@ def check_arch(binary, target):
         raise ValueError(f"{binary} is not a {target} executable")
 
 
-def worker_source(temp):
-    # Reuse the CLI's actual worker wrapper, isolated from old incremental builds.
-    root = temp / "worker"
-    (root / "pages").mkdir(parents=True)
-    (root / "pages/index.html.md").write_text("# Gallery\n")
-    shutil.copytree(ROOT / "demo/generated/server", root / "generated/server")
-    subprocess.run([CLI, "build", root, "--strict"], cwd=ROOT, check=True)
-    source, = (root / ".servakov/bin").glob("*/views.kova")
-    return source
-
-
-def package_targets(temp, artifacts):
-    source = worker_source(temp)
-    for target in TARGETS:
-        if target == "linux-x86_64":
-            # Use exactly the same files that the website offers for download.
-            check_arch(CLI, target)
-            check_arch(ROOT / "demo/dist/api/views.worker", target)
-            shutil.copyfile(OUT / "ServaKov-linux-x86_64.tar.gz", artifacts / "ServaKov-linux-x86_64.tar.gz")
-            continue
-        out = temp / target
-        suffix = ".exe" if target.startswith("windows-") else ""
-        cmd = ["kova", "build", "--release", f"--target={target}", f"--out-dir={out}"]
-        subprocess.run(cmd, check=True, cwd=ROOT)
-        subprocess.run([*cmd, source], check=True, cwd=ROOT)
-        cli, worker = out / ("servakov" + suffix), out / ("views" + suffix)
-        check_arch(cli, target)
-        check_arch(worker, target)
-        archive = native_archive(temp, target, cli, worker)
-        archive.rename(artifacts / archive.name)
+def archive(folder, target, files):
+    """Only explicit inputs, with fixed permissions and timestamps for reproducibility."""
+    name = f"ServaKov-{target}"
+    if target.startswith("windows-") or target == "browser-wasm":
+        with zipfile.ZipFile(folder / (name + ".zip"), "w") as bundle:
+            for path, src in files.items():
+                entry = zipfile.ZipInfo(f"{name}/{path}")
+                entry.external_attr = (0o100755 if path.endswith(".exe") else 0o100644) << 16
+                bundle.writestr(entry, src.read_bytes(), zipfile.ZIP_DEFLATED, compresslevel=9)
+    else:
+        with (folder / (name + ".tar.gz")).open("wb") as raw:
+            with gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as compressed:
+                with tarfile.open(fileobj=compressed, mode="w") as bundle:
+                    for path, src in files.items():
+                        data = src.read_bytes()
+                        entry = tarfile.TarInfo(f"{name}/{path}")
+                        entry.mode = 0o755 if path == "servakov" else 0o644
+                        entry.size = len(data)
+                        bundle.addfile(entry, io.BytesIO(data))
 
 
 def package():
+    DEST.parent.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=DEST.parent) as tmp:
         temp = Path(tmp)
         artifacts = temp / "assets"
         artifacts.mkdir()
-        package_targets(temp, artifacts)
-        for file in ("ServaKov-source.zip", "SKILL.md", "benchmark.zip"):
-            shutil.copyfile(OUT / file, artifacts / file)
-        with zipfile.ZipFile(artifacts / "ServaKov-browser-wasm.zip", "w", zipfile.ZIP_DEFLATED) as bundle:
-            for ext in ("wasm", "js", "d.ts"):
-                name = f"app.{ext}"
-                bundle.write(ROOT / "site/public/playground" / name, f"ServaKov-browser-wasm/{name}")
-            bundle.write(ROOT / "tools/wasm.md", "ServaKov-browser-wasm/README.md")
-        shutil.make_archive(str(artifacts / "ServaKov-site"), "zip", ROOT / "kova-out/pages")
+        for target in TARGETS:
+            out = temp / target
+            exe = "servakov.exe" if target.startswith("windows-") else "servakov"
+            subprocess.run(["kova", "build", "--release", f"--target={target}", f"--out-dir={out}"],
+                           check=True, cwd=ROOT)
+            check_arch(out / exe, target)
+            archive(artifacts, target, {exe: out / exe, SKILL.as_posix(): ROOT / SKILL})
+
+        wasm = ROOT / "site/public/playground"
+        archive(artifacts, "browser-wasm", {
+            "app.wasm": wasm / "app.wasm",
+            "app.js": wasm / "app.js",
+            "app.d.ts": wasm / "app.d.ts",
+            "README.md": ROOT / "tools/wasm.md",
+        })
         hashes = [f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n"
                   for path in sorted(artifacts.iterdir())]
         (artifacts / "SHA256SUMS").write_text("".join(hashes))

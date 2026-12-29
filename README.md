@@ -8,7 +8,7 @@
 
 ## [Скачать ServaKov](https://github.com/USBashka/ServaKov/releases/latest)
 
-В каждом нативном архиве есть CLI, SKILL для внешнего агента и готовая фотогалерея с обработчиком просмотров. Распакуйте архив и выполните `./servakov serve ./dist`. В Windows используйте PowerShell и команду `.\servakov.exe serve .\dist`. Откройте [localhost:3000](http://127.0.0.1:3000/).
+В каждом нативном архиве два файла — `servakov` (в Windows `servakov.exe`) и `.agents/skills/servakov/SKILL.md`. Из распакованного каталога выполните `./servakov init mysite` и `./servakov dev mysite`. Для Windows используйте `.\servakov.exe` в PowerShell. Откройте [localhost:3000](http://127.0.0.1:3000/).
 
 | Система | x86-64 | ARM64 |
 | --- | --- | --- |
@@ -18,13 +18,13 @@
 
 Kova 0.3.2 также поддерживает Windows Server 2025+ на x86-64. Сборки Windows поставляются без цифровой подписи, сборка macOS без нотариального заверения Apple. Версия компилятора не поддерживает выпуск бинарников для Intel Mac.
 
-Для браузера скачайте [библиотеку WebAssembly](https://github.com/USBashka/ServaKov/releases/latest/download/ServaKov-browser-wasm.zip) с [примером использования](tools/wasm.md). [Статический сайт с галереей](https://github.com/USBashka/ServaKov/releases/latest/download/ServaKov-site.zip) готов к публикации на HTTP-сервере. В релизе есть контрольные суммы `SHA256SUMS`. На Linux сверить скачанные файлы можно командой `sha256sum --check --ignore-missing SHA256SUMS`.
+Для браузера скачайте [библиотеку WebAssembly](https://github.com/USBashka/ServaKov/releases/latest/download/ServaKov-browser-wasm.zip) с [примером использования](tools/wasm.md). [SHA256SUMS](https://github.com/USBashka/ServaKov/releases/latest/download/SHA256SUMS) содержит контрольные суммы шести архивов. На Linux сверить скачанные файлы можно командой `sha256sum --check --ignore-missing SHA256SUMS`.
 
 ## Сайт ServaKov
 
 [Сайт фреймворка](site/) собран на самом ServaKov. Посмотрите [главную](site/pages/index.html.md), [общую оболочку](site/pages/template.html.md), [документацию](site/pages/docs/index.html.md) и [реализацию редактора](site/generated/components/playground.js). Редактор вызывает те же парсеры Kova, что и CLI, через WebAssembly. Он не отправляет набранный текст на сервер.
 
-Для сборки сайта вместе с загружаемыми архивами нужен Linux x86-64 с Kova, Make и Python 3.11+. Запустите из корня репозитория или распакованного архива исходников.
+Скачайте стандартный архив **Source code (zip)** или **Source code (tar.gz)** в [последнем релизе](https://github.com/USBashka/ServaKov/releases/latest). Внутри есть исходники CLI, сайта, демогалереи и [сравнения серверов](benchmarks/http/). Для сборки сайта потребуются Kova, Make и Python 3.11+. Выполните в корне распакованного проекта или репозитория следующие команды.
 
 ```bash
 make website
@@ -39,7 +39,7 @@ make website
 
 Сайт и галерея выбирают первый поддерживаемый язык из списка браузера. Для испанского открывается [аргентинская версия](https://usbashka.github.io/ServaKov/es-AR/), для английского — [английская](https://usbashka.github.io/ServaKov/en/). Основной язык и запасной вариант — русский. Прямые ссылки с префиксом языка сохраняют его. Тема следует настройкам системы и меняется вместе с ними. Ручной выбор сохраняется в браузере. В меню языка можно вернуть настройки браузера и системную тему.
 
-Команда `make release` на Linux x86-64 собирает все архивы в `kova-out/release-assets/` и проверяет архитектуру CLI и обработчиков. При сборке сайта `tools/package_site.py` копирует [общий скрипт настроек](demo/public/preferences.js) в `site/public/`. Для архива исходников используются файлы, добавленные в Git.
+Команда `make release` собирает пять нативных архивов и библиотеку WebAssembly в `kova-out/release-assets/`, проверяет архитектуру CLI и пишет `SHA256SUMS`. В релиз на GitHub загружайте только эти семь файлов. GitHub сам добавляет архивы исходного кода по тегу. Сборка релиза независима от сборки демо и сайта. Для запуска `make pages` и `make release` не требуется каталог `.git`.
 
 ## Быстрый старт с готовым CLI
 
@@ -63,7 +63,7 @@ chmod +x ./servakov
 
 ## Запуск демо
 
-В архиве с готовым демо выполните `./servakov serve ./dist`. Для сборки демо из исходников со счётчиком просмотров выполните следующие команды. Проверено на Linux x86-64 с [Kova 0.3.2](https://github.com/kovalang-org/kova/releases/tag/v0.3.2).
+Готовая [фотогалерея](https://usbashka.github.io/ServaKov/demo/) опубликована на GitHub Pages. Для локального запуска со счётчиком просмотров распакуйте стандартный архив исходников GitHub и выполните следующие команды. Проверено на Linux x86-64 с [Kova 0.3.2](https://github.com/kovalang-org/kova/releases/tag/v0.3.2).
 
 ```bash
 # Официальная установка актуальной Kova, если её ещё нет
@@ -162,4 +162,4 @@ description: Поход к озеру
 - [Ресурсы демонстрационного сайта](demo/CREDITS.md)
 - [Инструкция для внешнего агента](.agents/skills/servakov/SKILL.md)
 
-`make test` запускает тесты Kova и интеграционные сценарии на Python 3. Для проверок в браузере нужны Python-пакет `playwright` и Chromium. Задайте `CHROMIUM=/путь/к/chromium` либо установите браузер командой `python3 -m playwright install chromium`. Команда `make browser` проверяет галерею, Live Reload, анимацию карусели и сайт фреймворка. Команда `make verify` выполняет весь набор. Тесты работают на временных копиях, используют свободные порты и автоматически останавливают серверы. Для повторения замеров выполните `make bench` с установленными Kova и Python 3.
+`make test` запускает тесты Kova и интеграционные сценарии на Python 3. Для проверок в браузере нужны Python-пакет `playwright` и Chromium. Задайте `CHROMIUM=/путь/к/chromium` либо установите браузер командой `python3 -m playwright install chromium`. Команда `make browser` проверяет галерею, Live Reload, анимацию карусели и сайт фреймворка. Команда `make verify` выполняет весь набор, собирает релиз и проверяет его файлы, контрольные суммы и запуск CLI. Тесты работают на временных копиях, используют свободные порты и автоматически останавливают серверы. Для повторения замеров выполните `make bench` с установленными Kova и Python 3.

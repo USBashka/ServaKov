@@ -9,7 +9,7 @@ ServaKov transforma archivos `.html.md` en un sitio web. De cada página obtené
 
 ## Instalación
 
-[Descargá ServaKov](https://github.com/USBashka/ServaKov/releases/latest) para Linux, macOS o Windows y descomprimí el archivo. En Windows, usá `.\servakov.exe` desde PowerShell. Este ejemplo es para [Linux x86-64](/downloads/ServaKov-linux-x86_64.tar.gz).
+[Descargá ServaKov](https://github.com/USBashka/ServaKov/releases/latest) para Linux, macOS o Windows y descomprimí el archivo. En Windows, usá `.\servakov.exe` desde PowerShell. Este ejemplo es para [Linux x86-64](https://github.com/USBashka/ServaKov/releases/latest/download/ServaKov-linux-x86_64.tar.gz).
 
 ```bash
 tar -xzf ServaKov-linux-x86_64.tar.gz
@@ -20,13 +20,13 @@ cd ServaKov-linux-x86_64
 
 La página de inicio está en [localhost:3000](http://127.0.0.1:3000/). Podés mover `servakov` a una carpeta de tu `PATH`. Con ese archivo alcanza para generar y servir un sitio estático.
 
-El paquete incluye una galería de fotos lista para usar. Iniciala en otra terminal y abrila en una pestaña nueva.
+El archivo incluye la CLI y las instrucciones para el agente. Abrí la [galería de fotos](https://usbashka.github.io/ServaKov/demo/es-AR/) en el navegador. Para verla en tu equipo, descargá [Source code (zip)](https://github.com/USBashka/ServaKov/releases/latest) y descomprimí el proyecto en una carpeta llamada `ServaKov`, junto a la carpeta de la CLI.
 
 ```bash
-./servakov serve ./dist --port 3030
+./servakov dev ../ServaKov/demo --static --port 3030
 ```
 
-[Descargá el código fuente](/downloads/ServaKov-source.zip). Para compilar la CLI, instalá [Kova](https://github.com/kovalang-org/kova) y ejecutá `kova build --release` en la raíz del proyecto. El ejecutable queda en `kova-out/release/`.
+Para compilar la CLI, instalá [Kova](https://github.com/kovalang-org/kova) y ejecutá `kova build --release` en la raíz del proyecto. El ejecutable queda en `kova-out/release/`.
 
 ## Páginas y plantillas
 
@@ -63,7 +63,7 @@ ServaKov procesa directamente las páginas simples. Para hacer un carrusel, agre
 {/gallery}
 ```
 
-[Descargá SKILL.md](/downloads/SKILL.md) en `mysite/.agents/skills/servakov/SKILL.md`. Abrí el proyecto en un agente externo compatible con Skills y dale esta tarea.
+Copiá `.agents/skills/servakov/SKILL.md` del archivo en `mysite/.agents/skills/servakov/SKILL.md` o [descargá las instrucciones por separado](/SKILL.md). Abrí el proyecto en un agente externo compatible con Skills y dale esta tarea.
 
 > Usá la habilidad servakov. Leé el plan, creá los componentes y las traducciones que faltan. Dejá pages/ sin cambios. Verificá la compilación en modo estricto.
 

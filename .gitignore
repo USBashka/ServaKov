@@ -6,6 +6,7 @@ node_modules/
 *.zip
 __pycache__/
 site/public/downloads/
+site/public/SKILL.md
 site/public/preferences.js
 benchmarks/http/.venv/
 benchmarks/http/load

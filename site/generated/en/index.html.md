@@ -2,7 +2,6 @@
 ---
 title: ServaKov — An agentic web framework built with Kova
 description: Write pages in Markdown. ServaKov builds a fast site with components, translations and an API. It runs without AI.
-version: 0.3.1
 ---
 {hero}
 # From Markdown to a live site

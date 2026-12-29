@@ -9,7 +9,7 @@ ServaKov turns `.html.md` files into a website. Every page includes both HTML an
 
 ## Installation
 
-[Download ServaKov](https://github.com/USBashka/ServaKov/releases/latest) for Linux, macOS or Windows and extract the archive. On Windows, run `.\servakov.exe` in PowerShell. Here is an example for [Linux x86-64](/downloads/ServaKov-linux-x86_64.tar.gz).
+[Download ServaKov](https://github.com/USBashka/ServaKov/releases/latest) for Linux, macOS or Windows and extract the archive. On Windows, run `.\servakov.exe` in PowerShell. Here is an example for [Linux x86-64](https://github.com/USBashka/ServaKov/releases/latest/download/ServaKov-linux-x86_64.tar.gz).
 
 ```bash
 tar -xzf ServaKov-linux-x86_64.tar.gz
@@ -20,13 +20,13 @@ cd ServaKov-linux-x86_64
 
 The starter page is available at [localhost:3000](http://127.0.0.1:3000/). You can move `servakov` to a directory on your `PATH`. This one file is enough to build and serve static sites.
 
-The archive includes a prebuilt photo gallery. Start it in a separate terminal and open it in a new tab.
+The archive includes the CLI and an agent skill. Open the [photo gallery](https://usbashka.github.io/ServaKov/demo/en/) in your browser. To run it locally, download [Source code (zip)](https://github.com/USBashka/ServaKov/releases/latest) and extract the project into a sibling directory named `ServaKov`.
 
 ```bash
-./servakov serve ./dist --port 3030
+./servakov dev ../ServaKov/demo --static --port 3030
 ```
 
-[Download the source](/downloads/ServaKov-source.zip). To build the CLI yourself, install [Kova](https://github.com/kovalang-org/kova) and run `kova build --release` from the project root. Find the binary in `kova-out/release/`.
+To build the CLI yourself, install [Kova](https://github.com/kovalang-org/kova) and run `kova build --release` from the project root. Find the binary in `kova-out/release/`.
 
 ## Pages and templates
 
@@ -63,7 +63,7 @@ ServaKov renders plain pages directly. To add a carousel, use a `{gallery}` bloc
 {/gallery}
 ```
 
-[Download SKILL.md](/downloads/SKILL.md) to `mysite/.agents/skills/servakov/SKILL.md`. Open the project in an external agent that supports skills and give it this task.
+Copy `.agents/skills/servakov/SKILL.md` from the archive to `mysite/.agents/skills/servakov/SKILL.md` or [download the skill separately](/SKILL.md). Open the project in an external agent that supports skills and give it this task.
 
 > Use the servakov skill. Read the plan and create the missing components and translations. Keep pages/ unchanged. Verify the strict build.
 

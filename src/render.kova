@@ -1,3 +1,4 @@
+import servakov::kova_toml
 import std
 import std::path
 import std::serde
@@ -68,6 +69,7 @@ fn (p: Project).render_page(
     fields->put("title", title.clone())
     fields->put("description", description.clone())
     fields->put("site", p.config.title.clone())
+    fields->put("servakov_version", kova_toml::VERSION.clone())
     fields->put("lang", lang.clone())
     fields->put("url", url.clone())
     fields->put("home", "/${p.prefix(lang)}")

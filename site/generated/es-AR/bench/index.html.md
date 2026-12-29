@@ -9,7 +9,7 @@ cache: ServaKov 0.3.0 guarda documentos en memoria de forma predeterminada. «Si
 servers: Las demás configuraciones usaron sus mecanismos habituales de entrega de archivos con la caché del sistema operativo ya cargada. FastAPI usó StaticFiles con Uvicorn y Axum usó ServeDir.
 counter: Todas las implementaciones guardan el contador en un archivo con bloqueo, reemplazo atómico y sincronización con el disco. ServaKov 0.3.0 usa un proceso persistente para atender las solicitudes sucesivas. Las consultas a la API no usan la caché de páginas.
 results: Resultados completos en JSON
-test_code: Descargá el código de la prueba
+test_code: Código de la prueba en GitHub
 no_cache: Sin caché
 read: Lecturas de la API
 write: Escrituras de la API

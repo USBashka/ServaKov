@@ -2,7 +2,6 @@
 ---
 title: ServaKov — Framework web con agentes en Kova
 description: Escribí en Markdown. ServaKov genera un sitio rápido con componentes, traducciones y una API. Una vez publicado, funciona sin IA.
-version: 0.3.1
 ---
 {hero}
 # De Markdown a tu sitio web

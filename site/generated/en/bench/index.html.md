@@ -9,7 +9,7 @@ cache: ServaKov 0.3.0 caches documents in memory by default. “No cache” uses
 servers: The other configurations used standard file serving with a warm OS cache. FastAPI used StaticFiles with Uvicorn and Axum used ServeDir.
 counter: Each implementation stores the counter in one file with locking, atomic replacement and disk synchronization. ServaKov 0.3.0 uses a single persistent process to handle successive requests. API calls bypass the page cache.
 results: Full results in JSON
-test_code: Download benchmark code
+test_code: Benchmark code on GitHub
 no_cache: No cache
 read: API reads
 write: API writes

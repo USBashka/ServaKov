@@ -240,9 +240,10 @@ def framework(browser):
         page.locator("[data-mode=c1]").click()
         expect(page.locator("#plot p")).to_contain_text("миллисекундах")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-        for file in ("ServaKov-linux-x86_64.tar.gz", "ServaKov-source.zip", "benchmark.zip", "SKILL.md"):
-            status, _, data = request(port, "/downloads/" + file)
-            assert status == 200 and len(data) > 1024, file
+        expect(page.locator('.bench a').last).to_have_attribute(
+            "href", "https://github.com/USBashka/ServaKov/tree/master/benchmarks/http")
+        status, _, data = request(port, "/SKILL.md")
+        assert status == 200 and data == (ROOT / ".agents/skills/servakov/SKILL.md").read_bytes()
         assert not errors and not external, (errors, external)
         page.close()
         print("PASS  framework website, offline WASM editor, docs, benchmark, mobile menu and downloads")

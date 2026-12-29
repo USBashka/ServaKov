@@ -38,6 +38,9 @@ def stage(project, target):
         if not name.startswith("public/"):
             continue
         path = Path(name).relative_to("public")
+        # Older checkouts may still have the generated v0.3.1 download mirrors.
+        if project == "site" and path.parts[0] == "downloads":
+            continue
         src, dest = public / path, target / path
         if ".." in path.parts or not src.resolve().is_relative_to(public.resolve()):
             raise ValueError(f"Unexpected output {name}")

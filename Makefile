@@ -34,7 +34,8 @@ test: cli
 browser: pages
 	python3 tests/browser.py
 
-verify: test browser
+verify: test browser release
+	python3 tests/release.py
 
 bench: cli
 	python3 tests/benchmark.py --compile
@@ -48,12 +49,12 @@ playground:
 	sed -i '$${/^$$/d;}' site/public/playground/app.js
 
 website: cli playground
-	$(CLI) build demo --strict
-	python3 tools/package_site.py
+	cp demo/public/preferences.js .agents/skills/servakov/SKILL.md site/public/
 	$(CLI) build site --static --strict
 
 pages: website
+	$(CLI) build demo --strict
 	python3 tools/pages.py
 
-release: pages
+release: playground
 	python3 tools/releases.py
