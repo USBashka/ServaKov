@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Документация — ServaKov</title>
+<meta name="description" content="Установка CLI, исходники .html.md, шаблоны, внешние агенты, переводы, API и кеш.">
+<link rel="alternate" type="text/markdown" href="../docs/index.md">
+<link rel="alternate" hreflang="ru" href="../docs/">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="stylesheet" href="../style.css">
+<script defer src="../_components/guide.js"></script>
+<script defer src="../_components/frame.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="../"><img src="../favicon.svg" width="36" height="36" alt="">ServaKov</a>
+    <nav id="nav" aria-label="Основное меню">
+      <a href="../#how">Как работает</a><a href="../#example">Пример</a><a href="../demo/">Галерея</a><a href="../docs/">Документация</a><a href="../bench/">Скорость</a>
+    </nav>
+    <div class="actions">
+      <button class="icon" id="theme" aria-label="Тёмная тема" aria-pressed="false" title="Сменить тему"><svg><use href="../icons.svg#moon"/></svg></button>
+      <a class="button dark" href="../downloads/ServaKov-linux-x86_64.tar.gz" download title="Архив для Linux x86-64"><svg><use href="../icons.svg#download"/></svg>Скачать</a>
+      <button class="icon" id="menu" aria-label="Меню" aria-controls="nav" aria-expanded="false"><svg><use href="../icons.svg#menu"/></svg></button>
+    </div>
+  </div>
+</header>
+<main class="wrap"><div class="manual"><aside><nav aria-label="На странице"><b>На этой странице</b></nav></aside><article><h1 id="документация">Документация</h1>
+<p>ServaKov превращает файлы <code>.html.md</code> в сайт. На выходе у каждой страницы есть HTML и версия для чтения в Markdown. Сборка выполняется локально.</p>
+<h2 id="установка">Установка</h2>
+<p><a href="../downloads/ServaKov-linux-x86_64.tar.gz">Скачайте архив для Linux x86-64</a> и распакуйте его.</p>
+<pre><code class="language-bash">tar -xzf ServaKov-linux-x86_64.tar.gz
+cd ServaKov-linux-x86_64
+./servakov init mysite
+./servakov dev mysite
+</code></pre>
+<p>Стартовая страница доступна на <a href="http://127.0.0.1:3000/">localhost:3000</a>. Файл <code>servakov</code> можно перенести в каталог из <code>PATH</code>. Для работы со статическим сайтом достаточно этого файла.</p>
+<p>В архив также входит собранная фотогалерея. Посмотрите её в другой вкладке.</p>
+<pre><code class="language-bash">./servakov serve ./dist --port 3030
+</code></pre>
+<p><a href="../downloads/ServaKov-source.zip">Скачать исходный код</a>. Для сборки самого CLI из исходников установите <a href="https://github.com/kovalang-org/kova">Kova</a>, затем выполните <code>kova build --release</code> в корне проекта. Бинарник появится в <code>kova-out/release/</code>.</p>
+<h2 id="страницы-и-шаблоны">Страницы и шаблоны</h2>
+<p>Замените содержимое <code>mysite/pages/index.html.md</code>. Поле <code>title</code> в YAML задаёт заголовок вкладки <code>&lt;title&gt;</code>. Видимый заголовок <code>&lt;h1&gt;</code> задаёт строка с <code>#</code> в теле страницы. Если её пропустить, на странице не появится заголовок из YAML.</p>
+<pre><code class="language-markdown">---
+title: Поход к озеру
+description: Маршрут на выходные
+---
+# Первый день
+
+Идём через **перевал**.
+</code></pre>
+<p>Напишите в <code>pages/template.html.md</code> общую разметку. ServaKov подставит тело каждой страницы в <code>{{content}}</code>. Шаблон внутри раздела оборачивает его страницы перед применением общего шаблона. Файлы из <code>public/</code> доступны от корня сайта. Для своего оформления добавьте <code>public/style.css</code>.</p>
+<pre><code class="language-html">&lt;header&gt;&lt;a href="{{home}}"&gt;{{site}}&lt;/a&gt;&lt;/header&gt;
+&lt;main&gt;{{content}}&lt;/main&gt;
+&lt;footer&gt;&lt;a href="{{md_url}}"&gt;Markdown&lt;/a&gt;&lt;/footer&gt;
+</code></pre>
+<h2 id="компоненты-и-переводы">Компоненты и переводы</h2>
+<p>Обычную страницу ServaKov рендерит сразу. Для карусели добавьте блок <code>{gallery}</code>. Начните отдельную строку с <code>//</code> и пробела, затем напишите задачу для агента. Инструкция появится в <code>servakov plan</code> и исчезнет из HTML и чистого Markdown. Поместите изображения из этого примера в <code>mysite/public/</code>.</p>
+<pre><code class="language-markdown">{gallery}
+// Сделай карусель со стрелками
+![Горное озеро](/lake.webp)
+![На перевале](/pass.webp)
+![Тихая долина](/valley.webp)
+{/gallery}
+</code></pre>
+<p><a href="../downloads/SKILL.md">Скачайте SKILL.md</a> в <code>mysite/.agents/skills/servakov/SKILL.md</code>. Откройте проект во внешнем агенте, который поддерживает Skills, и передайте задание.</p>
+<blockquote>
+<p>Используй навык servakov. Прочитай план, создай недостающие компоненты и переводы. Не изменяй pages/. Проверь строгую сборку.</p>
+</blockquote>
+<p>Для перевода на английский задайте <code>"languages": ["en"]</code> в <code>servakov.json</code>. Сохраните основной язык <code>"lang": "ru"</code>. Агент разместит переводы в <code>generated/en/</code> и свяжет их с оригиналами по хешу. После изменения текста повторите план.</p>
+<pre><code class="language-bash">./servakov plan mysite
+./servakov build mysite --strict
+</code></pre>
+<h2 id="серверные-обработчики">Серверные обработчики</h2>
+<p>Положите следующий код в <code>mysite/generated/server/hello.kova</code>. Пометка в первой строке включает постоянный процесс. ServaKov сгенерирует цикл чтения запросов и скомпилирует обработчик при сборке. Для этого в PATH нужен компилятор Kova.</p>
+<pre><code class="language-kova">// servakov: worker
+import std
+
+fn handle(_: String, _: std::Io) String!std::IoError {
+    return """{"message":"Привет!"}"""
+}
+</code></pre>
+<pre><code class="language-bash">./servakov build mysite --strict
+./servakov serve mysite --workers 2
+</code></pre>
+<p>Откройте <a href="http://127.0.0.1:3000/api/hello">ответ API</a>. Функция получает одну строку JSON с полями <code>method</code>, <code>query</code> и <code>body</code>. Верните один JSON без переносов строк. Отправляйте логи в stderr. Обработчики запускаются с правами сервера, поэтому проверяйте их код перед запуском. Для обычных программ с <code>main</code> сохранён запуск на каждый запрос.</p>
+<h2 id="кеш-и-публикация">Кеш и публикация</h2>
+<p>Сборщик хранит результаты в <code>.servakov/</code> и пересобирает только затронутые страницы. Команда <code>build --force</code> игнорирует кеш сборки. Во время работы сервер по умолчанию загружает в память до 32 МиБ HTML, Markdown и <code>llms.txt</code>. Измените лимит флагом <code>--cache-mb</code>, значение 0 отключает кеш в памяти.</p>
+<pre><code class="language-bash">./servakov build mysite --strict
+./servakov serve mysite --cache-mb 64
+</code></pre>
+<p>Для отдельного сервера скопируйте CLI и весь каталог <code>dist/</code> с правами на исполнение. Для статической публикации выполните <code>./servakov build mysite --static --strict</code> и разместите на хостинге только содержимое <code>dist/public/</code>.</p>
+<p>Каждая страница доступна как <code>index.md</code> или через заголовок <code>Accept: text/markdown</code>. Посмотрите <a href="../docs/index.md">этот документ в Markdown</a> и <a href="../llms.txt">список всех страниц</a>.</p>
+
+</article></div>
+
+
+</main>
+<footer class="wrap foot">
+<a class="brand" href="../"><img src="../favicon.svg" width="28" height="28" alt="">ServaKov</a>
+<span>Сайт собран на ServaKov</span>
+<a href="https://github.com/kovalang-org/kova/releases/tag/v0.3.2"><img src="../kova-version.svg" width="93" height="20" alt="Kova 0.3.2"></a>
+<nav aria-label="Ресурсы"><a href="../docs/index.md">Markdown</a><a href="../llms.txt">llms.txt</a><a href="../downloads/SKILL.md" download>SKILL.md</a><a href="../downloads/ServaKov-source.zip" download>Исходники <svg><use href="../icons.svg#download"/></svg></a></nav>
+</footer>
+<div id="toast" role="status" aria-live="polite"></div>
+
+
+</body>
+</html>

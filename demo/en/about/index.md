@@ -1,0 +1,15 @@
+# About the project
+
+**Prostor** is a small atlas of natural landscapes. Open a photo in the full-screen viewer, explore with the arrow keys and save the places you love using the heart button.
+
+![Soft light over the valley](../../img/10.webp)
+
+## One story in two languages
+
+We write in Russian using plain Markdown files. An external agent prepared the English translations, design and gallery code in a separate directory. ServaKov builds both versions and exports [clean Markdown](../../en/index.md) for reading without the interface.
+
+## What the gallery remembers
+
+Favorites stay in this browser and are shared between the two languages. Each time you open a photo, the server updates a shared view counter without user accounts. Photography from [Unsplash](https://unsplash.com/license), set in Manrope.
+
+[Back to the gallery →](../../en/#gallery)

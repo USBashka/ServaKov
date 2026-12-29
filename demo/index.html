@@ -1,0 +1,160 @@
+<!doctype html>
+<html data-static lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Простор — фотографии природы</title>
+<meta name="description" content="Двенадцать пейзажей от канадских озёр до норвежского побережья.">
+<link rel="alternate" type="text/markdown" href="./index.md">
+<link rel="alternate" hreflang="ru" href="./">
+<link rel="alternate" hreflang="en" href="./en/">
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./_components/gallery.css">
+<script defer src="./_components/gallery.js"></script>
+<link rel="stylesheet" href="./_components/navigation.css">
+<script defer src="./_components/navigation.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
+  <symbol id="heart" viewBox="0 0 24 24"><path d="M20.8 4.9a5.5 5.5 0 0 0-7.8 0L12 6l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.3a5.5 5.5 0 0 0 0-7.8Z"/></symbol>
+  <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5C6.5 7 6.5 17 12 21.5 17.5 17 17.5 7 12 2.5Z"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
+  <symbol id="left" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+  <symbol id="right" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+  <symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+  <symbol id="eye" viewBox="0 0 24 24"><path d="M1 12C7 2 17 2 23 12 17 22 7 22 1 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="spark" viewBox="0 0 24 24"><path d="M9.5 3c1.3 7 2.5 8.2 9.5 9.5-7 1.3-8.2 2.5-9.5 9.5C8.2 15 7 13.8 1 12.5 7 11.2 8.2 10 9.5 3Z" fill="currentColor"/><path d="M20 2v6m-3-3h6"/></symbol>
+  <symbol id="mountains" viewBox="0 0 24 24"><path d="m2 19 8-15 8 15H2Zm11-10 3-3 6 13h-4M7 10l3 2 3-2"/></symbol>
+  <symbol id="waves" viewBox="0 0 24 24"><path d="M2 6q2.5 3 5 0t5 0 5 0 5 0M2 12q2.5 3 5 0t5 0 5 0 5 0M2 18q2.5 3 5 0t5 0 5 0 5 0"/></symbol>
+  <symbol id="trees" viewBox="0 0 24 24"><path d="M8 3 3 11h2l-4 6h14l-4-6h2L8 3Zm0 14v4m6-14 2-4 5 8h-2l4 6h-5m-2 0v4"/></symbol>
+  <symbol id="rocks" viewBox="0 0 24 24"><path d="m2 19 3-9 5-6 4 2 2 7 4 1 2 5H2Zm8-15 1 7-4 8m9-6-3 6"/></symbol>
+  <symbol id="sky" viewBox="0 0 24 24"><path d="M6 19a4 4 0 0 1 0-8 6.5 6.5 0 0 1 13 1 3.5 3.5 0 0 1 0 7H6Z"/></symbol>
+</svg>
+<header class="masthead">
+  <a class="wordmark" href="./">
+    <svg viewBox="0 0 48 40" aria-hidden="true" fill="currentColor">
+      <circle cx="34" cy="8" r="5.6" fill="#ee8844"/>
+      <path d="M.8 34 17.6 6.5a2.1 2.1 0 0 1 3.6 0L30 21l-4.1 6.5-6.5-10.7L8.7 34Z"/>
+      <path d="m12 34 7.4-12.1 3.9 6.4-3.5 5.7Zm11 0 10.1-16.5a2 2 0 0 1 3.5 0L47 34h-8l-4.1-6.6-4 6.6Z"/>
+    </svg>
+    Простор
+  </a>
+  <nav id="links" aria-label="Меню"><p><a href="./">Главная</a> <a href="./#gallery">Галерея</a> <a href="./about/">О проекте</a></p>
+</nav>
+  <div class="tools">
+    <a class="saved-link" href="./#favorites" aria-label="Избранное">
+      <svg class="icon"><use href="#heart"/></svg><span>Избранное</span><b hidden></b>
+    </a>
+    <div class="language">
+      <button aria-expanded="false" aria-label="Язык" aria-controls="lang-list">
+        <svg class="icon"><use href="#globe"/></svg>ru<svg class="icon"><use href="#down"/></svg>
+      </button>
+      <div class="popover" id="lang-list" hidden>
+        <a href="./" lang="ru" hreflang="ru">Русский</a>
+        <a href="./en/" lang="en" hreflang="en">English</a>
+      </div>
+    </div>
+    <button class="menu-button" aria-label="Меню" aria-expanded="false" aria-controls="links">
+      <svg class="icon"><use href="#menu"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+<div class="album" data-all="Все" data-saved="Избранное" data-empty="Ничего не найдено" data-no-saves="Здесь появятся фотографии, которые вы отметите сердечком.">
+  <div class="original"><h1 id="галерея">Галерея</h1>
+<ul>
+<li><img src="./img/16.webp" alt="Розовые вершины над бирюзовой водой" /> <strong>Озеро Морейн</strong> <em>Альберта, Канада</em> <code>Озёра</code> В долине Десяти вершин первые солнечные лучи касаются скал задолго до того, как свет доберётся до воды.</li>
+<li><img src="./img/11.webp" alt="Облака плывут над зелёными склонами" /> <strong>Остров Скай</strong> <em>Шотландия, Великобритания</em> <code>Горы</code> На перевалах Ская погода меняется за минуты. Здесь туман на мгновение разошёлся и открыл дорогу в долину.</li>
+<li><img src="./img/6.webp" alt="Красные скалы по обе стороны дороги" /> <strong>Долина Огня</strong> <em>Невада, США</em> <code>Скалы</code> Лента асфальта уходит между пластами красного песчаника. В сумерках камень ещё хранит тёплый цвет дня.</li>
+<li><img src="./img/10.webp" alt="Слоистые зелёные гребни в лучах солнца" /> <strong>Горный рассвет</strong> <em>Карпаты, Румыния</em> <code>Горы</code> Низкое солнце выхватывает из полумрака отдельные вершины, оставляя глубокие тени в складках хребта.</li>
+<li><img src="./img/4.webp" alt="Деревянная лодка на прозрачной воде" /> <strong>Озеро Брайес</strong> <em>Южный Тироль, Италия</em> <code>Озёра</code> В безветренный полдень сквозь бирюзовую воду видно дно. След от маленькой лодки медленно исчезает.</li>
+<li><img src="./img/21.webp" alt="Хвойный лес у спокойной реки" /> <strong>Тишина леса</strong> <em>Бавария, Германия</em> <code>Леса</code> На дальнем берегу хвойные деревья уходят в дымку. Река отражает их тёмные кроны.</li>
+<li><img src="./img/23.webp" alt="Иголки звёзд и зелёный свет над морем" /> <strong>Северное сияние</strong> <em>Тромсё, Норвегия</em> <code>Небо</code> Над холодной водой медленно разворачиваются зелёные и фиолетовые ленты света.</li>
+<li><img src="./img/2.webp" alt="Дальний хребет над долиной" /> <strong>Ледниковая долина</strong> <em>Аляска, США</em> <code>Горы</code> За тёмной полосой елей открывается долина с лентой льда между двух горных стен.</li>
+<li><img src="./img/13.webp" alt="Белый водопад под арочным мостом" /> <strong>Водопад Малтнома</strong> <em>Орегон, США</em> <code>Леса</code> Тонкий мост пересекает ущелье как раз там, где вода на миг замедляется перед вторым падением.</li>
+<li><img src="./img/5.webp" alt="Деревянный домик у подножия гор" /> <strong>Озеро Доббьяко</strong> <em>Доломиты, Италия</em> <code>Озёра</code> В утренней дымке домик у воды кажется совсем маленьким рядом с отвесными скалами.</li>
+<li><img src="./img/24.webp" alt="Тёмные вершины над облаками" /> <strong>Над облаками</strong> <em>Вале, Швейцария</em> <code>Небо</code> После заката долину закрывает облачное море. Последняя светлая полоса остаётся у горизонта.</li>
+<li><img src="./img/14.webp" alt="Сосновый лес под отвесной стеной" /> <strong>Стены Йосемити</strong> <em>Калифорния, США</em> <code>Скалы</code> У подножия гранитных стен растут огромные сосны. Издалека их кроны похожи на мягкий ковёр.</li>
+</ul>
+</div>
+  <div class="interactive" hidden>
+    <section class="feature" aria-label="Выбор редакции">
+      <div class="scenes"></div>
+      <div class="hero-copy">
+        <p class="eyebrow"><svg class="icon"><use href="#spark"/></svg>Выбор редакции</p>
+        <div aria-live="polite">
+          <h1></h1>
+          <p class="location"><svg class="icon"><use href="#pin"/></svg><span></span></p>
+        </div>
+        <div class="actions">
+          <button class="view"><svg class="icon"><use href="#expand"/></svg>Смотреть фото</button>
+          <button class="round love" aria-label="Избранное"><svg class="icon"><use href="#heart"/></svg></button>
+        </div>
+      </div>
+      <div class="slide-controls">
+        <span class="meter" aria-hidden="true"><span></span><i></i><span></span></span>
+        <button class="round prev" aria-label="Предыдущее фото"><svg class="icon"><use href="#left"/></svg></button>
+        <button class="round next" aria-label="Следующее фото"><svg class="icon"><use href="#right"/></svg></button>
+      </div>
+    </section>
+    <section id="gallery" aria-labelledby="gallery-title">
+      <div class="filters">
+        <div class="heading"><h2 id="gallery-title"></h2><span class="count" aria-live="polite"></span></div>
+        <div class="categories"></div>
+        <button class="find" aria-label="Найти место" aria-expanded="false" aria-controls="search-field"><svg class="icon"><use href="#search"/></svg></button>
+      </div>
+      <div id="search-field" hidden>
+        <input type="search" aria-label="Найти место" placeholder="Найти место" autocomplete="off">
+        <button aria-label="Закрыть"><svg class="icon"><use href="#close"/></svg></button>
+      </div>
+      <div class="grid"></div>
+      <div class="empty" hidden><p></p><button>Все фотографии</button></div>
+    </section>
+    <template>
+      <article class="card">
+        <button class="show">
+          <img loading="lazy" decoding="async" alt="">
+          <span class="caption"><strong></strong><span></span></span>
+        </button>
+        <button class="round love" aria-label="Избранное"><svg class="icon"><use href="#heart"/></svg></button>
+      </article>
+    </template>
+    <dialog aria-labelledby="photo-title">
+      <div class="lightbox">
+        <button class="round close" aria-label="Закрыть" autofocus><svg class="icon"><use href="#close"/></svg></button>
+        <div class="stage">
+          <div class="zoom"></div>
+          <button class="round prev" aria-label="Предыдущее фото"><svg class="icon"><use href="#left"/></svg></button>
+          <button class="round next" aria-label="Следующее фото"><svg class="icon"><use href="#right"/></svg></button>
+        </div>
+        <div class="details">
+          <div class="photo-heading">
+            <h2 id="photo-title"></h2>
+            <span class="views" title="Просмотры" hidden><svg class="icon"><use href="#eye"/></svg><span></span></span>
+            <a class="round" download aria-label="Скачать"><svg class="icon"><use href="#save"/></svg></a>
+            <button class="round love" aria-label="Избранное"><svg class="icon"><use href="#heart"/></svg></button>
+          </div>
+          <p class="location"><svg class="icon"><use href="#pin"/></svg><span></span></p>
+          <p class="description"></p>
+        </div>
+      </div>
+    </dialog>
+  </div>
+</div>
+
+
+</main>
+<footer>
+<span>Простор · Собрано на ServaKov</span>
+<a href="./index.md">Markdown</a>
+<a href="./llms.txt">llms.txt</a>
+<a href="./../">ServaKov</a></footer>
+
+</body>
+</html>

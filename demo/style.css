@@ -1,0 +1,75 @@
+@font-face {
+  font-family: Manrope;
+  src: url(./manrope.ttf) format("truetype");
+  font-weight: 200 800;
+  font-display: swap;
+}
+:root {
+  --ink: #151c1c;
+  --green: #19634f;
+  --edge: #e1e4e3;
+  --paper: #fff;
+  --muted: #656e6c;
+  --width: min(90%, 1440px);
+  font: 16px/1.5 Manrope, system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  -webkit-font-smoothing: antialiased;
+  scroll-behavior: smooth;
+}
+* { box-sizing: border-box }
+body, h1, h2, p { margin: 0 }
+body > main, .masthead, footer { width: var(--width); margin-inline: auto }
+a { color: inherit; text-decoration: none }
+button, input { font: inherit; color: inherit }
+button { cursor: pointer; border: 0; padding: 0; background: none }
+button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation }
+img, svg { display: block }
+img { max-width: 100% }
+[hidden] { display: none !important }
+:focus-visible { outline: 3px solid #e8a159; outline-offset: 3px }
+.icon {
+  width: 21px;
+  height: 21px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.icons { width: 0; height: 0; position: absolute }
+footer {
+  display: flex;
+  gap: 1.6rem;
+  align-items: center;
+  font-size: .88rem;
+  font-weight: 600;
+  color: var(--muted);
+  border-top: 1px solid var(--edge);
+  padding-block: 2rem;
+  margin-top: 4rem;
+}
+footer span { margin-right: auto }
+footer a:hover { color: var(--green) }
+.story {
+  max-width: 754px;
+  margin: clamp(24px, 5vw, 75px) auto;
+  font-size: clamp(1rem, 1.4vw, 1.19rem);
+  line-height: 1.8;
+}
+.story h1 { font-size: clamp(2.4rem, 5vw, 4.5rem); letter-spacing: -.05em; line-height: 1.2; margin: .4em 0 }
+.story h2 { font-size: clamp(1.6rem, 3vw, 2rem); letter-spacing: -.04em; line-height: 1.2; margin: 1.3em 0 .4em }
+.story p { margin-bottom: 1em }
+.story a { color: var(--green); font-weight: 700 }
+.story a:hover { text-decoration: underline }
+.story img { border-radius: 20px; aspect-ratio: 2.2; object-fit: cover; width: 100%; margin-top: 2rem }
+@media (max-width: 700px) {
+  :root { --width: calc(100% - 32px) }
+  footer { margin-top: 2rem; flex-wrap: wrap; font-size: .78rem; gap: .75rem }
+  footer span { width: 100% }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { scroll-behavior: auto }
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important }
+}

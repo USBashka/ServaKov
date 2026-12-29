@@ -1,0 +1,88 @@
+<!doctype html>
+<html data-static lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About · Prostor</title>
+<meta name="description" content="How we built a bilingual photo album with ServaKov">
+<link rel="alternate" type="text/markdown" href="../../en/about/index.md">
+<link rel="alternate" hreflang="ru" href="../../about/">
+<link rel="alternate" hreflang="en" href="../../en/about/">
+<link rel="stylesheet" href="../../style.css">
+<link rel="stylesheet" href="../../_components/navigation.css">
+<script defer src="../../_components/navigation.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
+  <symbol id="heart" viewBox="0 0 24 24"><path d="M20.8 4.9a5.5 5.5 0 0 0-7.8 0L12 6l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.3a5.5 5.5 0 0 0 0-7.8Z"/></symbol>
+  <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5C6.5 7 6.5 17 12 21.5 17.5 17 17.5 7 12 2.5Z"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
+  <symbol id="left" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+  <symbol id="right" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+  <symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+  <symbol id="eye" viewBox="0 0 24 24"><path d="M1 12C7 2 17 2 23 12 17 22 7 22 1 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="spark" viewBox="0 0 24 24"><path d="M9.5 3c1.3 7 2.5 8.2 9.5 9.5-7 1.3-8.2 2.5-9.5 9.5C8.2 15 7 13.8 1 12.5 7 11.2 8.2 10 9.5 3Z" fill="currentColor"/><path d="M20 2v6m-3-3h6"/></symbol>
+  <symbol id="mountains" viewBox="0 0 24 24"><path d="m2 19 8-15 8 15H2Zm11-10 3-3 6 13h-4M7 10l3 2 3-2"/></symbol>
+  <symbol id="waves" viewBox="0 0 24 24"><path d="M2 6q2.5 3 5 0t5 0 5 0 5 0M2 12q2.5 3 5 0t5 0 5 0 5 0M2 18q2.5 3 5 0t5 0 5 0 5 0"/></symbol>
+  <symbol id="trees" viewBox="0 0 24 24"><path d="M8 3 3 11h2l-4 6h14l-4-6h2L8 3Zm0 14v4m6-14 2-4 5 8h-2l4 6h-5m-2 0v4"/></symbol>
+  <symbol id="rocks" viewBox="0 0 24 24"><path d="m2 19 3-9 5-6 4 2 2 7 4 1 2 5H2Zm8-15 1 7-4 8m9-6-3 6"/></symbol>
+  <symbol id="sky" viewBox="0 0 24 24"><path d="M6 19a4 4 0 0 1 0-8 6.5 6.5 0 0 1 13 1 3.5 3.5 0 0 1 0 7H6Z"/></symbol>
+</svg>
+<header class="masthead">
+  <a class="wordmark" href="../../en/">
+    <svg viewBox="0 0 48 40" aria-hidden="true" fill="currentColor">
+      <circle cx="34" cy="8" r="5.6" fill="#ee8844"/>
+      <path d="M.8 34 17.6 6.5a2.1 2.1 0 0 1 3.6 0L30 21l-4.1 6.5-6.5-10.7L8.7 34Z"/>
+      <path d="m12 34 7.4-12.1 3.9 6.4-3.5 5.7Zm11 0 10.1-16.5a2 2 0 0 1 3.5 0L47 34h-8l-4.1-6.6-4 6.6Z"/>
+    </svg>
+    Prostor
+  </a>
+  <nav id="links" aria-label="Menu"><p><a href="../../en/">Home</a> <a href="../../en/#gallery">Gallery</a> <a href="../../en/about/">About</a></p>
+</nav>
+  <div class="tools">
+    <a class="saved-link" href="../../en/#favorites" aria-label="Favorites">
+      <svg class="icon"><use href="#heart"/></svg><span>Favorites</span><b hidden></b>
+    </a>
+    <div class="language">
+      <button aria-expanded="false" aria-label="Language" aria-controls="lang-list">
+        <svg class="icon"><use href="#globe"/></svg>en<svg class="icon"><use href="#down"/></svg>
+      </button>
+      <div class="popover" id="lang-list" hidden>
+        <a href="../../about/" lang="ru" hreflang="ru">Русский</a>
+        <a href="../../en/about/" lang="en" hreflang="en">English</a>
+      </div>
+    </div>
+    <button class="menu-button" aria-label="Menu" aria-expanded="false" aria-controls="links">
+      <svg class="icon"><use href="#menu"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+<article class="story">
+<p><a href="../../en/#gallery">← All photos</a></p>
+<h1 id="about-the-project">About the project</h1>
+<p><strong>Prostor</strong> is a small atlas of natural landscapes. Open a photo in the full-screen viewer, explore with the arrow keys and save the places you love using the heart button.</p>
+<p><img src="../../img/10.webp" alt="Soft light over the valley" /></p>
+<h2 id="one-story-in-two-languages">One story in two languages</h2>
+<p>We write in Russian using plain Markdown files. An external agent prepared the English translations, design and gallery code in a separate directory. ServaKov builds both versions and exports <a href="../../en/index.md">clean Markdown</a> for reading without the interface.</p>
+<h2 id="what-the-gallery-remembers">What the gallery remembers</h2>
+<p>Favorites stay in this browser and are shared between the two languages. Each time you open a photo, the server updates a shared view counter without user accounts. Photography from <a href="https://unsplash.com/license">Unsplash</a>, set in Manrope.</p>
+<p><a href="../../en/#gallery">Back to the gallery →</a></p>
+
+</article>
+
+</main>
+<footer>
+<span>Prostor · Built with ServaKov</span>
+<a href="../../en/about/index.md">Markdown</a>
+<a href="../../llms.txt">llms.txt</a>
+<a href="../../../">ServaKov</a></footer>
+
+</body>
+</html>

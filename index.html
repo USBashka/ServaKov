@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ServaKov — агентный веб-фреймворк на Kova</title>
+<meta name="description" content="Пишите страницы в Markdown. ServaKov собирает быстрый сайт с компонентами, переводами и API. Запуск без подключения к ИИ.">
+<link rel="alternate" type="text/markdown" href="./index.md">
+<link rel="alternate" hreflang="ru" href="./">
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./_components/playground.css">
+<script defer src="./_components/playground.js"></script>
+<script defer src="./_components/frame.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="./"><img src="./favicon.svg" width="36" height="36" alt="">ServaKov</a>
+    <nav id="nav" aria-label="Основное меню">
+      <a href="./#how">Как работает</a><a href="./#example">Пример</a><a href="./demo/">Галерея</a><a href="./docs/">Документация</a><a href="./bench/">Скорость</a>
+    </nav>
+    <div class="actions">
+      <button class="icon" id="theme" aria-label="Тёмная тема" aria-pressed="false" title="Сменить тему"><svg><use href="./icons.svg#moon"/></svg></button>
+      <a class="button dark" href="./downloads/ServaKov-linux-x86_64.tar.gz" download title="Архив для Linux x86-64"><svg><use href="./icons.svg#download"/></svg>Скачать</a>
+      <button class="icon" id="menu" aria-label="Меню" aria-controls="nav" aria-expanded="false"><svg><use href="./icons.svg#menu"/></svg></button>
+    </div>
+  </div>
+</header>
+<main class="wrap"><section class="hero">
+<div class="intro">
+  <a class="badge" href="./bench/"><span>v0.3.1</span>Кеш в памяти и быстрый API<svg><use href="./icons.svg#chevron"/></svg></a>
+  <h1 id="из-markdown-в-готовый-сайт">Из Markdown в готовый сайт</h1>
+<p>Агентный веб-фреймворк на <strong>Kova</strong>. Вы пишете текст, ИИ-агент создаёт компоненты и API. Готовый сайт работает автономно.</p>
+
+  <div class="ctas">
+    <a href="#start" class="button purple">Быстрый старт <svg><use href="./icons.svg#arrow"/></svg></a>
+    <button class="cmd" type="button" data-copy="servakov init mysite" aria-label="Копировать команду servakov init mysite"><span>$</span> servakov init mysite <svg><use href="./icons.svg#copy"/></svg></button>
+  </div>
+</div>
+<div class="art"><img src="./stack.svg" alt="Слои страницы ServaKov — исходник Markdown, код компонентов и готовый сайт" width="620" height="520"></div>
+</section>
+
+<section id="example" class="play">
+<div class="workspace">
+  <div class="source">
+    <div class="toolbar">
+      <div class="filename"><svg><use href="./icons.svg#file"/></svg>index.html.md</div>
+      <div class="tools">
+        <button class="icon" id="reset" title="Восстановить пример" aria-label="Восстановить пример"><svg><use href="./icons.svg#reset"/></svg></button>
+        <button class="icon" id="copy" aria-label="Копировать исходник" title="Копировать исходник"><svg><use href="./icons.svg#copy"/></svg></button>
+      </div>
+    </div>
+    <div class="editor"><h2 id="попробуйте-в-браузере">Попробуйте в браузере</h2>
+<pre><code class="language-markdown">---
+title: Путешествие в горы
+---
+# Путешествие в горы
+
+Три дня у **альпийских озёр**.
+{gallery}
+// Сделай карусель со стрелками
+![Горное озеро](/lake.webp)
+![На перевале](/pass.webp)
+![Тихая долина](/valley.webp)
+{/gallery}
+</code></pre>
+</div>
+  </div>
+  <div class="result">
+    <div class="toolbar">
+      <div class="tabs" role="group" aria-label="Формат результата">
+        <button data-view="preview" aria-pressed="true"><svg><use href="./icons.svg#eye"/></svg>Предпросмотр</button>
+        <button data-view="html" aria-pressed="false">HTML</button>
+        <button data-view="md" aria-pressed="false">Markdown</button>
+      </div>
+      <span class="live" role="status">Загрузка</span>
+    </div>
+    <div class="output" aria-label="Результат"></div>
+  </div>
+</div>
+<div class="hint"><span>Измените пример и посмотрите результат. Код выполняется в вашем браузере.</span><a href="./docs/#компоненты-и-переводы">Как подключить агента <svg><use href="./icons.svg#arrow"/></svg></a></div>
+</section>
+
+<section class="steps" id="how"><h2 id="как-это-работает">Как это работает</h2>
+<h3 id="напишите-страницу">Напишите страницу</h3>
+<p>Сохраните текст в <code>pages/index.html.md</code>. Добавьте заголовок, ссылки и список. Общий шаблон и стили применятся ко всем страницам.</p>
+<h3 id="подключите-агента">Подключите агента</h3>
+<p>Опишите нужный компонент в строке с <code>//</code>. Внешний агент прочитает SKILL и создаст код в <code>generated/</code>. Исходный текст останется вашим.</p>
+<h3 id="опубликуйте-сайт">Опубликуйте сайт</h3>
+<p>Загрузите <code>dist/public/</code> на статический хостинг или запустите ServaKov с API. Для работы сайта не нужны модель, ключи или доступ к провайдеру.</p>
+</section>
+
+<section class="start" id="start"><h2 id="быстрый-старт">Быстрый старт</h2>
+<p>Скачайте ServaKov для Linux x86-64. Распакуйте архив и выполните команды в его каталоге.</p>
+<pre><code class="language-bash">./servakov init mysite
+./servakov dev mysite
+</code></pre>
+<p>Откройте <a href="http://127.0.0.1:3000/">localhost:3000</a> и измените <code>mysite/pages/index.html.md</code>. Браузер обновится автоматически.</p>
+
+<div class="ctas"><a class="button purple" href="./downloads/ServaKov-linux-x86_64.tar.gz" download><svg><use href="./icons.svg#download"/></svg>Скачать для Linux</a>
+<a href="./docs/">Документация <svg><use href="./icons.svg#arrow"/></svg></a></div></section>
+
+
+</main>
+<footer class="wrap foot">
+<a class="brand" href="./"><img src="./favicon.svg" width="28" height="28" alt="">ServaKov</a>
+<span>Сайт собран на ServaKov</span>
+<a href="https://github.com/kovalang-org/kova/releases/tag/v0.3.2"><img src="./kova-version.svg" width="93" height="20" alt="Kova 0.3.2"></a>
+<nav aria-label="Ресурсы"><a href="./index.md">Markdown</a><a href="./llms.txt">llms.txt</a><a href="./downloads/SKILL.md" download>SKILL.md</a><a href="./downloads/ServaKov-source.zip" download>Исходники <svg><use href="./icons.svg#download"/></svg></a></nav>
+</footer>
+<div id="toast" role="status" aria-live="polite"></div>
+
+
+</body>
+</html>

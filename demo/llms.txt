@@ -1,0 +1,6 @@
+# Простор
+
+- [О проекте · Простор (ru)](./about/index.md) — Как устроен двуязычный фотоальбом на ServaKov
+- [About · Prostor (en)](./en/about/index.md) — How we built a bilingual photo album with ServaKov
+- [Простор — фотографии природы (ru)](./index.md) — Двенадцать пейзажей от канадских озёр до норвежского побережья.
+- [Prostor — Nature photography (en)](./en/index.md) — Twelve landscapes from the lakes of Canada to the coast of Norway.

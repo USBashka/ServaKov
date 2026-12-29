@@ -1,0 +1,5 @@
+# ServaKov
+
+- [Производительность — ServaKov (ru)](./bench/index.md) — Сравнение отдачи документов и работы API в ServaKov, FastAPI и Axum.
+- [Документация — ServaKov (ru)](./docs/index.md) — Установка CLI, исходники .html.md, шаблоны, внешние агенты, переводы, API и кеш.
+- [ServaKov — агентный веб-фреймворк на Kova (ru)](./index.md) — Пишите страницы в Markdown. ServaKov собирает быстрый сайт с компонентами, переводами и API. Запуск без подключения к ИИ.
