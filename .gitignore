@@ -5,3 +5,7 @@ node_modules/
 *.log
 *.zip
 __pycache__/
+site/public/downloads/
+benchmarks/http/.venv/
+benchmarks/http/load
+benchmarks/http/rust/target/

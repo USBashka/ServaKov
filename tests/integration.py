@@ -60,7 +60,7 @@ def request(port, path, method="GET", headers=None, body=None):
 
 
 @contextlib.contextmanager
-def server(folder, dev=False, static=False):
+def server(folder, dev=False, static=False, options=()):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
@@ -69,6 +69,7 @@ def server(folder, dev=False, static=False):
     args = [CLI, "dev" if dev else "serve", folder, "--port", str(port)]
     if static:
         args.append("--static")
+    args.extend(options)
     with subprocess.Popen(
         args,
         cwd=folder.parent, env=env, stdout=subprocess.DEVNULL,
@@ -120,13 +121,98 @@ tags: [скалы, озёра]
         self.assertIn("checkbox", page)
         self.assertIn("0 built, 1 cached", cli("build", root, isolated=True))
 
+    def test_worker_lifetime_failure_and_rebuild(self):
+        root = self.root
+        cli("init", root)
+        handler = root / "generated/server/echo.kova"
+        worker = '''// servakov: worker
+import std
+import std::process
+import std::time
+
+fn handle(line: String, io: std::Io) String!std::IoError {
+    if line.contains("broken") { return "invalid" }
+    if line.contains("exit") { return std::IoError.BadBody }
+    if line.contains("delay") { try time::sleep(8s, io) }
+    return """{"pid":${process::pid(io)},"version":1,"echo":${line}}"""
+}
+'''
+        write(handler, worker)
+        cli("build", root, "--strict")
+        self.assertEqual(handler.read_text(), worker)
+        endpoint = "/api/echo"
+        with server(root) as port:
+            def read():
+                status, _, raw = request(port, endpoint)
+                self.assertEqual(status, 200)
+                return json.loads(raw)
+            pid = read()["pid"]
+            payload = 'строка\n"тест"\t' * 2600
+            status, _, raw = request(port, endpoint + "?id=8", "POST", body=payload.encode())
+            self.assertEqual(status, 200)
+            data = json.loads(raw)
+            self.assertEqual(data["pid"], pid)
+            self.assertEqual(data["echo"], dict(method="POST", body=payload, query={"id": "8"}))
+            for case, expected in [("broken", 502), ("exit", 502), ("delay", 504)]:
+                self.assertEqual(request(port, endpoint, "POST", body=case)[0], expected)
+                new_pid = read()["pid"]
+                self.assertNotEqual(pid, new_pid)
+                pid = new_pid
+            write(handler, worker.replace('"version":1', '"version":2'))
+            cli("build", root)
+            wait_for(lambda: read()["version"] == 2)
+            self.assertNotEqual(read()["pid"], pid)
+        with server(root, options=("--workers", "2")) as port:
+            pool = [json.loads(request(port, endpoint)[2])["pid"] for _ in range(6)]
+            self.assertEqual(len(set(pool)), 2)
+            self.assertEqual(pool[:2], pool[-2:])
+        if Path("/proc").exists():
+            wait_for(lambda: all(not Path(f"/proc/{p}").exists() for p in set(pool)))
+
+    def test_legacy_api_and_limits(self):
+        root = self.root
+        cli("init", root)
+        write(root / "generated/server/old.kova", '''import std
+import std::stdout
+fn main(io: std::Io) !std::IoError { try stdout::print("42", io) }
+''')
+        cli("build", root)
+        with server(root) as port:
+            self.assertEqual(request(port, "/api/old")[2], b"42")
+        for flag, value in [("--workers", "0"), ("--workers", "17"),
+                            ("--cache-mb", "-1"), ("--cache-mb", "4097")]:
+            self.assertIn(flag, cli("serve", root, flag, value, succeeds=False))
+
+    def test_ram_cache_budget_and_publication(self):
+        root = self.root
+        cli("init", root)
+        docs = root / "dist/public"
+        write(root / "public/big.md", "x" * (1024 * 1024 + 1))
+        cli("build", root)
+        with server(root, options=("--cache-mb", "1")) as port:
+            page = request(port, "/")[2]
+            md = request(port, "/index.md")[2]
+            write(docs / "index.html", "disk")
+            write(docs / "index.md", "disk")
+            write(docs / "big.md", "changed")
+            self.assertEqual(request(port, "/")[2], page)
+            self.assertEqual(request(port, "/", headers={"Accept": "text/markdown"})[2], md)
+            self.assertEqual(request(port, "/big.md")[2], b"changed")
+            write(root / "pages/index.html.md", "# Published")
+            cli("build", root)
+            wait_for(lambda: b"Published" in request(port, "/")[2])
+            self.assertEqual(request(port, "/index.md")[2], b"# Published\n")
+        with server(root, options=("--cache-mb", "0")) as port:
+            write(docs / "index.html", "uncached")
+            self.assertEqual(request(port, "/")[2], b"uncached")
+
     def test_static_export_of_dynamic_project(self):
         root = self.root
         shutil.copytree(ROOT / "demo", root, ignore=shutil.ignore_patterns("dist", ".servakov"))
         before = fingerprint(root / "pages"), fingerprint(root / "generated")
         self.assertIn("--static", cli("build", root, isolated=True, succeeds=False))
         self.assertIn("4 built", cli("build", root, "--static", "--strict", isolated=True))
-        self.assertFalse((root / "dist/api/views").exists())
+        self.assertFalse((root / "dist/api/views.worker").exists())
         self.assertIn("Moraine Lake", (root / "dist/public/en/index.html").read_text())
         self.assertIn("Галерея", (root / "dist/public/index.md").read_text())
         self.assertEqual(before, (fingerprint(root / "pages"), fingerprint(root / "generated")))
@@ -142,9 +228,9 @@ tags: [скалы, озёра]
             self.assertEqual(json.loads(request(port, endpoint, "POST")[2]), {"views": 1})
         with server(dist, static=True) as port:
             self.assertEqual(request(port, endpoint)[0], 404)
-        self.assertTrue((dist / "api/views").is_file())
+        self.assertTrue((dist / "api/views.worker").is_file())
         self.assertIn("api 0 built, 0 cached", cli("build", root, "--static", isolated=True))
-        self.assertFalse((dist / "api/views").exists())
+        self.assertFalse((dist / "api/views.worker").exists())
         self.assertIn("api 0 built, 1 cached", cli("build", root))
         with server(dist) as port:
             self.assertEqual(json.loads(request(port, endpoint)[2]), {"views": 1})

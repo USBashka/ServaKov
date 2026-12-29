@@ -1,0 +1,26 @@
+<section id="example" class="play">
+<div class="workspace">
+  <div class="source">
+    <div class="toolbar">
+      <div class="filename"><svg><use href="/icons.svg#file"/></svg>index.html.md</div>
+      <div class="tools">
+        <button class="icon" id="reset" title="Восстановить пример" aria-label="Восстановить пример"><svg><use href="/icons.svg#reset"/></svg></button>
+        <button class="icon" id="copy" aria-label="Копировать исходник" title="Копировать исходник"><svg><use href="/icons.svg#copy"/></svg></button>
+      </div>
+    </div>
+    <div class="editor">{{content}}</div>
+  </div>
+  <div class="result">
+    <div class="toolbar">
+      <div class="tabs" role="group" aria-label="Формат результата">
+        <button data-view="preview" aria-pressed="true"><svg><use href="/icons.svg#eye"/></svg>Предпросмотр</button>
+        <button data-view="html" aria-pressed="false">HTML</button>
+        <button data-view="md" aria-pressed="false">Markdown</button>
+      </div>
+      <span class="live" role="status">Загрузка</span>
+    </div>
+    <div class="output" aria-label="Результат"></div>
+  </div>
+</div>
+<div class="hint"><span>Измените пример и посмотрите результат. Код выполняется в вашем браузере.</span><a href="/docs/#компоненты-и-переводы">Как подключить агента <svg><use href="/icons.svg#arrow"/></svg></a></div>
+</section>

@@ -30,10 +30,12 @@ struct Part {
     doc: Document,
 }
 
-struct Component {
-    html: String,
-    css: String,
-    js: String,
+fn Document.parse(raw: String, file: String, io: std::Io) Document!std::IoError {
+    let doc: Document!MarkupError = Document.read(raw)
+    if doc.error != null {
+        return invalid("${file}: ${doc.error.message}", io)
+    }
+    return doc
 }
 
 struct Project {

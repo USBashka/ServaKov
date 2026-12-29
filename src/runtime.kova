@@ -1,0 +1,103 @@
+import std
+import std::fs
+import std::path
+import std::stderr
+import std::time
+
+struct Runtime {
+    pages: Map<String, String> = Map<String, String>.new(),
+    pools: Map<String, WorkerPool> = Map<String, WorkerPool>.new(),
+    used: usize = 0,
+    revision: String,
+}
+
+struct Budget {
+    bytes: usize,
+    workers: usize,
+}
+
+// Directory-relative opens also reject symlinks in intermediate components.
+fn public_parent(dist: String, file: String, io: std::Io) fs::Dir!std::IoError {
+    var dir = try fs::Dir.open("${dist}/public", io)
+    let parent: String = path::dirname(file)
+    if parent != "." {
+        for segment in parent.split("/") {
+            dir = try dir.open_dir(segment, io)
+        }
+    }
+    return dir
+}
+
+fn (budget: Budget).load(dist: String, io: std::Io) Runtime!std::IoError {
+    var runtime = Runtime{ revision: digest("${time::now(io)}"), .. }
+    if budget.workers > 0 {
+        let cpu = io.cpu()
+        for file in try files_under("${dist}/api", io) {
+            let name: String = file.trim_suffix(".worker")
+            if name.len() < file.len() && name_ok(name) {
+                runtime.pools->put(name.clone(), try WorkerPool.open(budget.workers, cpu))
+            }
+        }
+    }
+    if budget.bytes == 0 {
+        return runtime
+    }
+    for file in try files_under("${dist}/public", io) {
+        if !file.ends_with(".html") && !file.ends_with(".md") && file != "llms.txt" {
+            continue
+        }
+        let dir: fs::Dir = try public_parent(dist, file, io)
+        var reader: fs::FileReader = try dir.open_reader(path::basename(file), io)
+        let size: u64 = (try reader.stat(io)).size
+        let available: usize = budget.bytes - runtime.used
+        if size > u64(available) || size > u64(MAX_FILE) {
+            continue
+        }
+        let data: String = try reader->read_all(available, io)
+        runtime.used += data.len()
+        runtime.pages->put(file.clone(), own data)
+        if runtime.used == budget.bytes {
+            break
+        }
+    }
+    return runtime
+}
+
+// Construct a replacement off the request path. Channels checked out by in-flight requests stay
+// alive until their last reference is released.
+fn (app: App).refresh(io: std::Io) !std::IoError {
+    let next: Runtime = try app.budget.load(app.dist, io)
+    lock mut app.runtime {
+        app.runtime.* = own next
+    }
+}
+
+fn (app: App).track_builds(initial: ?fs::Stat, stop: std::Stop, io: std::Io) {
+    var stamp: ?fs::Stat = initial
+    let file = "${app.dist}/.servakov-files"
+    for !stop.requested() {
+        if time::sleep(500ms, io.until(stop)).error != null {
+            break
+        }
+        let current: ?fs::Stat!std::IoError = fs::lstat(file, io)
+        if current.error != null || current == stamp {
+            continue
+        }
+        let result: !std::IoError = app.refresh(io)
+        if result.error != null {
+            stderr::print("ServaKov: failed to load new build: ${result.error}\n", io)
+        } else {
+            stamp = current
+        }
+    }
+}
+
+fn (app: App).pool(name: String) ?WorkerPool {
+    lock app.runtime {
+        let pool: ?WorkerPool = app.runtime.pools.get(name)
+        if pool != null {
+            return pool.borrow()
+        }
+    }
+    return null
+}

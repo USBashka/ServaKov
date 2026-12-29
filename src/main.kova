@@ -21,6 +21,8 @@ const USAGE: String = """
     --strict          Fail on pending transforms, components or translations
     --force           Ignore the page and server caches
     --static          Skip API handlers, even if generated/server exists
+    --cache-mb N      Preload HTML, Markdown and llms.txt (32 MiB, 0 disables)
+    --workers N       Persistent processes per worker endpoint (1..16, default 1)
     --host HOST       Listen address (127.0.0.1)
     -p, --port PORT   TCP port (3000)
 
@@ -34,6 +36,8 @@ struct Options {
     static_only: bool = false,
     host: String = "127.0.0.1",
     port: String = "3000",
+    cache_mb: String = "32",
+    workers: String = "1",
 }
 
 fn Options.parse(args: []String) Options!flags::FlagError {
@@ -56,6 +60,8 @@ fn Options.parse(args: []String) Options!flags::FlagError {
                 match arg.name {
                     "-p", "--port" => opts.port = try parser->value()
                     "--host" => opts.host = try parser->value()
+                    "--cache-mb" => opts.cache_mb = try parser->value()
+                    "--workers" => opts.workers = try parser->value()
                     "--strict" => opts.strict = true
                     "--force" => opts.force = true
                     "--static" => opts.static_only = true

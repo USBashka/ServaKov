@@ -1,0 +1,112 @@
+import std
+import std::crypto
+import std::hex
+
+struct Component {
+    html: String,
+    css: String,
+    js: String,
+}
+
+fn digest(data: String) String {
+    return hex::encode(crypto::sha256(data))
+}
+
+fn escape_html(s: String) String {
+    return (
+        s
+        .replace_all("&", "&amp;")
+        .replace_all("<", "&lt;")
+        .replace_all(">", "&gt;")
+        .replace_all("\"", "&quot;")
+        .replace_all("'", "&#39;")
+    )
+}
+
+// The slot is trusted rendered HTML. All other fields are text. Expand exactly once.
+fn substitute(pattern: String, fields: Map<String, String>, slot: String) String {
+    var out = ""
+    var offset: usize = 0
+    for let pair = pattern[offset..].cut("{{") {
+        let rest: ?std::Cut = pair.after.cut("}}")
+        if rest == null {
+            break
+        }
+        let key: String = rest.before.trim()
+        out->append(pair.before)
+        if key == "content" {
+            out->append(slot)
+        } else {
+            out->append(escape_html(fields.get(key) ?? ""))
+        }
+        offset = pattern.len() - rest.after.len()
+    }
+    out->append(pattern[offset..])
+    return out
+}
+
+struct Fragment {
+    source: String = "",
+    nodes: Map<String, String> = Map<String, String>.new(),
+}
+
+fn (f: mut Fragment)->insert(node: String) {
+    let marker = "<div data-servakov=\"${f.nodes.len()}-${digest(node)}\"></div>"
+    f.source->append("\n\n${marker}\n\n")
+    f.nodes->put(own marker, node.clone())
+}
+
+fn (f: Fragment).render() String {
+    var html: String = markdown(f.source)
+    for entry in f.nodes.entries() {
+        html = html.replace_all(entry.key, entry.value)
+    }
+    return html
+}
+
+fn (doc: Document).layer(
+    components: Map<String, Component>,
+    vars: Map<String, String>,
+    body: ?String,
+) String!MarkupError {
+    var parents = List<Fragment>.new()
+    var current = Fragment{ .. }
+    let marker = "<div data-servakov=\"content\"></div>"
+    for token in doc.tokens {
+        if token.kind == "text" {
+            if body == null {
+                current.source->append(token.value)
+            } else {
+                current.source->append(substitute(token.value, vars, marker))
+            }
+        } else if token.kind == "start" {
+            parents->push(own current)
+            current = Fragment{ .. }
+        } else {
+            let child: String = current.render()
+            let comp: ?Component = components.get(token.value)
+            let parent: ?Fragment = parents->pop()
+            if parent == null {
+                return MarkupError{ message: "unexpected closing tag" }
+            }
+            current = own parent
+            if comp != null {
+                current->insert(substitute(comp.html, vars, child))
+            } else {
+                current->insert(child)
+            }
+        }
+    }
+    let html: String = current.render()
+    if body != null {
+        // An instruction-only template can still preview its children before generation.
+        if html.trim().len() == 0 && doc.notes.len() > 0 {
+            return body.clone()
+        }
+        if html.count(marker) != 1 {
+            return MarkupError{ message: "template.html.md needs exactly one {{content}}" }
+        }
+        return html.replace_all(marker, body)
+    }
+    return html
+}

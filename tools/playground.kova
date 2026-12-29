@@ -1,0 +1,51 @@
+import std::json
+import std::serde
+
+struct Example implements serde::Serialize {
+    html: String = "" #key("html"),
+    md: String = "" #key("md"),
+    cause: String = "" #key("error"),
+}
+
+fn (result: Example).encoded() String {
+    let raw: String!serde::SerializeError = json::serialize(result)
+    if raw.error != null {
+        return """{"error":"Ошибка кодировки"}"""
+    }
+    return raw
+}
+
+export js fn render(source: String) String {
+    let doc: Document!MarkupError = Document.read(source)
+    if doc.error != null {
+        return Example{ cause: doc.error.message.clone(), .. }.encoded()
+    }
+    let fields: Map<String, String>!YamlError = yaml_fields(doc.yaml)
+    if fields.error != null {
+        return Example{
+            cause: "YAML · ${fields.error.line} — ${fields.error.message}",
+            ..
+        }.encoded()
+    }
+    var vars = Map<String, String>.new()
+    for entry in fields.entries() {
+        vars->put("meta.${entry.key}", entry.value.clone())
+    }
+    var components = Map<String, Component>.new()
+    components->put(
+        "gallery",
+        Component{ html: "<div class=\"gallery\">{{content}}</div>", css: "", js: "" },
+    )
+    components->put("note", Component{ html: "<aside>{{content}}</aside>", css: "", js: "" })
+    let body: String!MarkupError = doc.layer(components, vars, null)
+    if body.error != null {
+        return Example{ cause: body.error.message.clone(), .. }.encoded()
+    }
+    let title: String = fields.get("title") ?? ""
+    var html = ""
+    if title.len() > 0 {
+        html->append("<h1>${escape_html(title)}</h1>\n")
+    }
+    html->append(body)
+    return Example{ html: html, md: doc.clean(), .. }.encoded()
+}

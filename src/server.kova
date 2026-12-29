@@ -5,7 +5,6 @@ import std::http
 import std::json
 import std::net
 import std::path
-import std::process
 import std::serde
 import std::stderr
 import std::stdout
@@ -15,7 +14,8 @@ import std::utf8
 struct App {
     dist: String,
     live: bool,
-    version: std::Mutex<String>,
+    budget: Budget,
+    runtime: std::ReadWriteMutex<Runtime>,
 }
 
 fn mime(file: String) String {
@@ -28,6 +28,8 @@ fn mime(file: String) String {
         "json" => return "application/json"
         "xml" => return "application/xml"
         "wasm" => return "application/wasm"
+        "zip" => return "application/zip"
+        "gz" => return "application/gzip"
         "svg" => return "image/svg+xml"
         "jpg", "jpeg" => return "image/jpeg"
         "ico" => return "image/x-icon"
@@ -44,8 +46,8 @@ fn mime(file: String) String {
 }
 
 fn (app: App).revision() String {
-    lock app.version {
-        return app.version.clone()
+    lock app.runtime {
+        return app.runtime.revision.clone()
     }
 }
 
@@ -71,6 +73,9 @@ fn wants_markdown(headers: http::Headers) bool {
     var md: f64 = 0.0
     var html: f64 = 0.0
     for line in headers.values("accept") {
+        if line == "*/*" {
+            continue
+        }
         for item in line.split(",") {
             var mime_type = ""
             var quality: f64 = 1.0
@@ -107,16 +112,15 @@ fn public_file(req: http::Request, app: App, io: std::Io) http::Response!std::Io
     if !safe_path(file) {
         return http::Response.text(404, "Not found")
     }
-    var dir = try fs::Dir.open("${app.dist}/public", io)
-    let parent: String = path::dirname(file)
-    if parent != "." {
-        for segment in parent.split("/") {
-            let child: fs::Dir!std::IoError = dir.open_dir(segment, io)
-            if child.error != null {
-                return http::Response.text(404, "Not found")
-            }
-            dir = own child
+    lock app.runtime {
+        let data: ?String = app.runtime.pages.get(file)
+        if data != null {
+            return public_response(file, data, page, app.live, app.runtime.revision)
         }
+    }
+    let dir: fs::Dir!std::IoError = public_parent(app.dist, file, io)
+    if dir.error != null {
+        return http::Response.text(404, "Not found")
     }
     let base: String = path::basename(file)
     var reader: fs::FileReader!std::IoError = dir.open_reader(base, io)
@@ -128,16 +132,33 @@ fn public_file(req: http::Request, app: App, io: std::Io) http::Response!std::Io
         }
         return http::Response.text(404, "Not found")
     }
-    var data: String = try reader->read_all(MAX_FILE, io)
-    if app.live && file.ends_with(".html") {
-        data = data.replace_all("</body>", "${reload_script(app.revision())}</body>")
+    let data: String = try reader->read_all(MAX_FILE, io)
+    if app.live {
+        return public_response(file, data, page, true, app.revision())
     }
-    var answer = http::Response.bytes(200, mime(file), data)
+    return public_response(file, data, page, false, "")
+}
+
+fn public_response(
+    file: String,
+    data: String,
+    page: bool,
+    live: bool,
+    revision: String,
+) http::Response {
+    let reply: http::Response
+    if live && file.ends_with(".html") {
+        let html: String = data.replace_all("</body>", "${reload_script(revision)}</body>")
+        reply = http::Response.bytes(200, mime(file), html)
+    } else {
+        reply = http::Response.bytes(200, mime(file), data)
+    }
+    var answer: http::Response = own reply
     answer.headers->put("x-content-type-options", "nosniff")
     if page {
         answer.headers->put("vary", "accept")
     }
-    if app.live {
+    if live {
         answer.headers->put("cache-control", "no-store")
     }
     return answer
@@ -162,10 +183,6 @@ fn api(req: mut http::Request, app: App, io: std::Io) http::Response!std::IoErro
         return http::Response.text(404, "Not found")
     }
     let binary = "${app.dist}/api/${name}"
-    let stat: ?fs::Stat = try fs::lstat(binary, io)
-    if stat == null || stat.kind != fs::Kind.File {
-        return http::Response.text(404, "Not found")
-    }
     var method = "GET"
     if req.method == http::Method.Post {
         method = "POST"
@@ -187,28 +204,24 @@ fn api(req: mut http::Request, app: App, io: std::Io) http::Response!std::IoErro
         return http::Response.text(400, "Invalid input")
     }
     let state = "${app.dist}/data/${name}"
-    try fs::mkdir(state, io)
-    var cmd = process::Command.new(binary, [])
-    cmd.cwd = own state
-    cmd.env->clear()
-    let result: process::Output!std::IoError = cmd.run(
-        process::Stdin.Bytes{ bytes: own wire },
-        io.within(5s),
-    )
+    let result: String!std::IoError
+    let pool: ?WorkerPool = app.pool(name)
+    if pool != null {
+        result = pool.dispatch("${binary}.worker", state, own wire, io)
+    } else {
+        result = legacy_handler(binary, state, own wire, io)
+    }
+    if result.error == std::IoError.NotFound {
+        return http::Response.text(404, "Not found")
+    }
     if result.error != null {
+        stderr::print("${name}: ${result.error}\n", io)
+        if result.error == std::IoError.TimedOut {
+            return http::Response.text(504, "Handler timed out")
+        }
         return http::Response.text(502, "Handler unavailable")
     }
-    if result.exit != process::Exit.Exited{ code: 0 } {
-        stderr::print("${name}: ${result.stderr}\n", io)
-        return http::Response.text(502, "Handler failed")
-    }
-    let response: json::Value!serde::DocumentError = json::deserialize<json::Value>(
-        own result.stdout,
-    )
-    if response.error != null {
-        return http::Response.text(502, "Invalid handler response")
-    }
-    var answer = http::Response.json(200, response)
+    var answer = http::Response.bytes(200, "application/json", result)
     answer.headers->put("cache-control", "no-store")
     return answer
 }
@@ -246,8 +259,9 @@ fn (app: App).watch(opts: Options, initial: String, stop: std::Stop, io: std::Io
             stderr::print("Build failed, retrying on the next change\n", io)
             continue
         }
-        lock mut app.version {
-            app.version.* = digest("${time::now(io)}")
+        let loaded: !std::IoError = app.refresh(io)
+        if loaded.error != null {
+            stderr::print("ServaKov: failed to load new build: ${loaded.error}\n", io)
         }
     }
 }
@@ -269,10 +283,29 @@ fn (opts: Options).serve(io: std::Io) !std::IoError {
     if try fs::stat("${dist}/public/llms.txt", io) == null {
         return invalid("no site in ${dist}. Run servakov build first", io)
     }
+    let cache_mb: ?usize = usize.parse(opts.cache_mb)
+    let workers: ?usize = usize.parse(opts.workers)
+    if cache_mb == null || cache_mb > 4096 {
+        return invalid("expected --cache-mb 0..4096", io)
+    }
+    if workers == null || workers == 0 || workers > 16 {
+        return invalid("expected --workers 1..16", io)
+    }
+    var budget = Budget{ bytes: cache_mb * 1024 * 1024, workers: workers }
+    if opts.static_only {
+        budget.workers = 0
+    }
+    let stamp: ?fs::Stat = try fs::lstat("${dist}/.servakov-files", io)
+    let runtime: Runtime = try budget.load(dist, io)
+    try stdout::print(
+        "RAM: ${runtime.pages.len()} documents, ${runtime.used} bytes. Worker endpoints: ${runtime.pools.len()}\n",
+        io,
+    )
     let app = App{
         dist: own dist,
         live: live,
-        version: std::Mutex<String>.new(digest("${time::now(io)}")),
+        budget: budget,
+        runtime: std::ReadWriteMutex<Runtime>.new(own runtime),
     }
     let address = "${opts.host}:${opts.port}"
     var listener = try net::Listener.open(address, io)
@@ -290,6 +323,8 @@ fn (opts: Options).serve(io: std::Io) !std::IoError {
     taskgroup (io) {
         if live {
             spawn app.watch(opts, initial, stop, io)
+        } else {
+            spawn app.track_builds(stamp, stop, io)
         }
         http::serve(
             mut listener,
@@ -300,5 +335,17 @@ fn (opts: Options).serve(io: std::Io) !std::IoError {
             http::report_faults_to_stderr,
             io,
         )
+    }
+    // http::serve has drained the requests and the watcher has exited.
+    let io_close: std::Io = io.within(2s)
+    lock app.runtime {
+        for pool in app.runtime.pools.values() {
+            for _ in 0..<app.budget.workers {
+                var slot: ?Slot = pool.take.receive(io_close)
+                if slot != null {
+                    slot->stop(io_close)
+                }
+            }
+        }
     }
 }

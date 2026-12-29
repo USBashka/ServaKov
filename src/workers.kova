@@ -1,0 +1,187 @@
+import std
+import std::fs
+import std::process
+import std::json
+import std::serde
+import std::stderr
+
+// Compiled into a private copy. Author-owned files may also be standalone programs using the
+// original one-request, EOF-delimited protocol.
+const WORKER_MAIN: String = r"""
+    fn main(io: std::Io) !std::IoError {
+        var input = std::BufferedReader<fs::FileReader>.new(fs::FileReader.stdin(io))
+        var output = fs::FileWriter.stdout(io)
+        for let line = try input->read_line(1024 * 1024, io) {
+            var reply = try handle(line, io)
+            if reply.len() > 1024 * 1024 || reply.contains("\n") || reply.contains("\r") {
+                return std::IoError.BadBody
+            }
+            reply->append("\n")
+            try output->write(reply, io)
+        }
+    }
+    """
+
+fn worker_source(source: String) String {
+    var imports = ""
+    var has_fs = false
+    for line in source.lines() {
+        if line.trim() == "import std::fs" || line.trim().starts_with("import std::fs //") {
+            has_fs = true
+        }
+    }
+    if !has_fs {
+        imports = "import std::fs\n"
+    }
+    return "${imports}${source}\n\n${WORKER_MAIN}\n"
+}
+
+struct Worker {
+    child: process::Child,
+    input: fs::FileWriter,
+    output: std::BufferedReader<fs::FileReader>,
+}
+
+fn Worker.open(binary: String, state: String, io: std::Io) Worker!std::IoError {
+    let stat: ?fs::Stat = try fs::lstat(binary, io)
+    if stat == null || stat.kind != fs::Kind.File {
+        return std::IoError.NotFound
+    }
+    try fs::mkdir(state, io)
+    var cmd = process::Command.new(binary, [])
+    cmd.cwd = state.clone()
+    cmd.env->clear()
+    cmd.own_group = true
+    let input = try process::Pipe.open(io)
+    let output = try process::Pipe.open(io)
+    let child = try process::Child.open(
+        cmd,
+        process::Stdin.File{ file: own input.reader },
+        process::Stdout.File{ file: own output.writer },
+        process::Stderr.File{ file: fs::FileWriter.stderr(io) },
+        io,
+    )
+    return Worker{
+        child: own child,
+        input: own input.writer,
+        output: std::BufferedReader<fs::FileReader>.new(own output.reader),
+    }
+}
+
+fn checked_json(raw: own String) String!std::IoError {
+    let checked: json::Value!serde::DocumentError = json::deserialize<json::Value>(raw.clone())
+    if checked.error != null {
+        return std::IoError.BadResponse
+    }
+    return raw
+}
+
+struct Slot {
+    worker: ?Worker = null,
+}
+
+// Child's normal drop asks a background reaper to wait. During server shutdown the reaper could
+// exit first, so collect the status here.
+fn (slot: mut Slot)->stop(io: std::Io) {
+    if slot.worker != null {
+        let killed: !std::IoError = slot.worker.child.signal(std::Signal.Kill, io)
+        if killed.error != null {
+            stderr::print("Worker signal: ${killed.error}\n", io)
+        }
+        let stopped: process::Exit!std::IoError = slot.worker.child->wait(io)
+        if stopped.error != null {
+            stderr::print("Worker shutdown: ${stopped.error}\n", io)
+        }
+        slot.worker = null
+    }
+}
+
+fn (slot: mut Slot)->exchange(
+    binary: String,
+    state: String,
+    request: String,
+    io: std::Io,
+) String!std::IoError {
+    if slot.worker == null {
+        slot.worker = try Worker.open(binary, state, io)
+    }
+    try slot.worker.input->write(request, io)
+    let line: ?String = try slot.worker.output->read_line(1024 * 1024, io)
+    if line != null {
+        return try checked_json(line.clone())
+    }
+    return std::IoError.BadResponse
+}
+
+// A channel holds exactly one token per allowed process. A token grants exclusive access to both
+// pipes until one entire reply has been consumed.
+struct WorkerPool {
+    take: std::Receiver<Slot>,
+    give: std::Sender<Slot>,
+}
+
+fn WorkerPool.open(size: usize, cpu: std::Cpu) WorkerPool!std::IoError {
+    let channel = std::Channel<Slot>.new(size)
+    for _ in 0..<size {
+        if channel.sender.send(Slot{ .. }, cpu).error != null {
+            return std::IoError.Cancelled
+        }
+    }
+    return WorkerPool{ take: own channel.receiver, give: own channel.sender }
+}
+
+fn (pool: WorkerPool).borrow() WorkerPool {
+    return WorkerPool{ take: pool.take.clone(), give: pool.give.clone() }
+}
+
+fn (pool: WorkerPool).dispatch(
+    binary: String,
+    state: String,
+    wire: own String,
+    io: std::Io,
+) String!std::IoError {
+    let io_request: std::Io = io.within(5s)
+    var line: String = own wire
+    line->append("\n")
+    var slot: ?Slot = pool.take.receive(io_request)
+    if slot == null {
+        return std::IoError.TimedOut
+    }
+    let reply: String!std::IoError = slot->exchange(binary, state, line, io_request)
+    if reply.error != null {
+        // A failed POST may already have taken effect. Never replay it.
+        slot->stop(io.within(1s))
+    }
+    if pool.give.send(own slot, io).error != null {
+        return std::IoError.Cancelled
+    }
+    if reply.error != null {
+        return reply.error
+    }
+    return reply
+}
+
+fn legacy_handler(
+    binary: String,
+    state: String,
+    wire: own String,
+    io: std::Io,
+) String!std::IoError {
+    let stat: ?fs::Stat = try fs::lstat(binary, io)
+    if stat == null || stat.kind != fs::Kind.File {
+        return std::IoError.NotFound
+    }
+    try fs::mkdir(state, io)
+    var cmd = process::Command.new(binary, [])
+    cmd.cwd = state.clone()
+    cmd.env->clear()
+    let result: process::Output = try cmd.run(
+        process::Stdin.Bytes{ bytes: own wire },
+        io.within(5s),
+    )
+    if result.exit != process::Exit.Exited{ code: 0 } {
+        stderr::print("${binary}: ${result.stderr}\n", io)
+        return std::IoError.BadResponse
+    }
+    return try checked_json(own result.stdout)
+}

@@ -2,7 +2,7 @@ PREFIX ?= $(HOME)/.local
 CLI := kova-out/release/servakov
 SITE ?= demo
 
-.PHONY: all cli build dev serve install skill test browser verify bench
+.PHONY: all cli build dev serve install skill test browser verify bench playground website
 
 all: build
 
@@ -31,7 +31,7 @@ test: cli
 	kova test --release --no-cache
 	python3 tests/integration.py
 
-browser: cli
+browser: website
 	python3 tests/browser.py
 
 verify: test browser
@@ -39,3 +39,15 @@ verify: test browser
 bench: cli
 	python3 tests/benchmark.py --compile
 	python3 tests/latency.py
+
+playground:
+	mkdir -p kova-out/playground/src site/public/playground
+	sed 's/^name = .*/name = "playground"/' kova.toml > kova-out/playground/kova.toml
+	cp src/document.kova src/layer.kova src/markdown.kova src/markdown_inline.kova src/markdown_collections.kova src/yaml.kova src/yaml_flow.kova tools/playground.kova kova-out/playground/src/
+	cd kova-out/playground && kova build --target=browser-wasm --release --out-dir=../../site/public/playground
+	sed -i '$${/^$$/d;}' site/public/playground/app.js
+
+website: cli playground
+	$(CLI) build demo --strict
+	python3 tools/package_site.py
+	$(CLI) build site --static --strict

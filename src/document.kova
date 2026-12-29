@@ -77,7 +77,11 @@ fn (doc: mut Document)->literal(value: String) {
     }
 }
 
-fn Document.parse(raw: String, file: String, io: std::Io) Document!std::IoError {
+struct MarkupError implements std::Error {
+    message: String,
+}
+
+fn Document.read(raw: String) Document!MarkupError {
     var doc = Document{ .. }
     let text: String = raw.trim_prefix("\xef\xbb\xbf").replace_all("\r\n", "\n")
     var at: usize = 0
@@ -94,7 +98,7 @@ fn Document.parse(raw: String, file: String, io: std::Io) Document!std::IoError 
             at += line.len() + 1
         }
         if !closed {
-            return invalid("${file}: unclosed YAML front matter", io)
+            return MarkupError{ message: "unclosed YAML front matter" }
         }
     }
     var start: usize = at
@@ -112,7 +116,7 @@ fn Document.parse(raw: String, file: String, io: std::Io) Document!std::IoError 
         if rest.starts_with("<!--") {
             let close: ?usize = rest[4..].index_of("-->")
             if close == null {
-                return invalid("${file}: unclosed comment", io)
+                return MarkupError{ message: "unclosed comment" }
             }
             doc->literal(text[start..<at])
             let note: String = rest[4..<(4 + close)].trim()
@@ -140,12 +144,12 @@ fn Document.parse(raw: String, file: String, io: std::Io) Document!std::IoError 
                     if tag.starts_with("/") {
                         let top: ?String = stack->pop()
                         if top == null || top != name {
-                            return invalid("${file}: unexpected {/${name}}", io)
+                            return MarkupError{ message: "unexpected {/${name}}" }
                         }
                         doc.tokens->push(Token{ kind: "end", value: name.clone() })
                     } else {
                         if stack.len() >= 64 {
-                            return invalid("${file}: too many nested blocks", io)
+                            return MarkupError{ message: "too many nested blocks" }
                         }
                         stack->push(name.clone())
                         doc.blocks->add(name.clone())
@@ -161,7 +165,7 @@ fn Document.parse(raw: String, file: String, io: std::Io) Document!std::IoError 
     }
     let missing: ?String = stack.get_last()
     if missing != null {
-        return invalid("${file}: missing {/${missing}}", io)
+        return MarkupError{ message: "missing {/${missing}}" }
     }
     doc->literal(text[start..])
     return doc

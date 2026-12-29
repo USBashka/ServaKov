@@ -1,8 +1,6 @@
 import std
 import std::ascii
-import std::crypto
 import std::fs
-import std::hex
 import std::json
 import std::path
 import std::process
@@ -14,10 +12,6 @@ const MAX_FILE: usize = 64 * 1024 * 1024
 fn invalid(message: String, io: std::Io) std::IoError {
     stderr::print("ServaKov: ${message}\n", io)
     return std::IoError.Corrupt
-}
-
-fn digest(data: String) String {
-    return hex::encode(crypto::sha256(data))
 }
 
 fn read_file(file: String, io: std::Io) String!std::IoError {

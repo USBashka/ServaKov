@@ -6,7 +6,7 @@ import shutil
 import tempfile
 
 from playwright.sync_api import expect, sync_playwright
-from integration import cli, demo, server, write
+from integration import ROOT, cli, demo, request, server, write
 
 
 def gallery(browser, temp):
@@ -96,10 +96,65 @@ def reload_page(browser, temp):
         print("PASS  automatic browser reload after source change")
 
 
+def framework(browser):
+    with server(ROOT / "site/dist") as port:
+        origin = f"http://127.0.0.1:{port}"
+        page = browser.new_page(viewport={"width": 1366, "height": 940}, reduced_motion="reduce")
+        page.set_default_timeout(5000)
+        errors, external = [], []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("request", lambda r: None if r.url.startswith(origin) else external.append(r.url))
+        page.on("response", lambda r: errors.append(r.url) if r.status >= 400 else None)
+        page.goto(origin)
+        expect(page.locator(".output h1")).to_have_text("Путешествие в горы")
+        page.locator(".slides .next").click()
+        expect(page.locator(".slides img")).to_have_attribute("src", "/pass.webp")
+        page.locator("[data-view=html]").click()
+        expect(page.locator(".output pre")).to_contain_text('<div class="gallery">')
+        page.locator("[data-view=md]").click()
+        expect(page.locator(".output pre")).not_to_contain_text("{gallery}")
+        expect(page.locator(".output pre")).not_to_contain_text("<!--")
+        page.locator("[data-view=preview]").click()
+        editor = page.locator(".editor textarea")
+        editor.fill("---\ntitle: Проверка\n---\n{note}**Пример**{/note}")
+        expect(page.locator(".output h1")).to_have_text("Проверка")
+        expect(page.locator(".output aside strong")).to_have_text("Пример")
+        editor.fill("{note}без конца")
+        expect(page.locator(".live")).to_have_text("Ошибка")
+        editor.fill('# Тест\n\n<img src="https://invalid.example/photo" onerror="alert(1)">')
+        expect(page.locator(".output h1")).to_have_text("Тест")
+        expect(page.locator(".output img")).to_have_count(0)
+        page.locator("#reset").click()
+        expect(page.locator(".slides img")).to_have_attribute("src", "/lake.webp")
+        page.locator("#theme").click()
+        expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+        for width in (320, 375, 640, 760, 820, 920, 1024, 1440):
+            page.set_viewport_size({"width": width, "height": 860})
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.locator("#menu").click()
+        page.locator("#nav a[href='/docs/']").click()
+        expect(page.locator(".manual nav a")).to_have_count(5)
+        expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+        page.goto(origin + "/bench/")
+        expect(page.locator(".charts section")).to_have_count(4)
+        page.locator("[data-key=p95_us]").click()
+        page.locator("[data-mode=c1]").click()
+        expect(page.locator("#plot p")).to_contain_text("миллисекундах")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        for file in ("ServaKov-linux-x86_64.tar.gz", "ServaKov-source.zip", "benchmark.zip", "SKILL.md"):
+            status, _, data = request(port, "/downloads/" + file)
+            assert status == 200 and len(data) > 1024, file
+        assert not errors and not external, (errors, external)
+        page.close()
+        print("PASS  framework website, offline WASM editor, docs, benchmark, mobile menu and downloads")
+
+
 if __name__ == "__main__":
     with sync_playwright() as driver, tempfile.TemporaryDirectory() as work:
         executable = os.getenv("CHROMIUM") or shutil.which("chromium")
         chrome = driver.chromium.launch(executable_path=executable)
         gallery(chrome, Path(work))
         reload_page(chrome, Path(work))
+        framework(chrome)
         chrome.close()
