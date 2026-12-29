@@ -9,6 +9,32 @@ from playwright.sync_api import expect, sync_playwright
 from integration import ROOT, cli, demo, request, server, write
 
 
+def check_transition(panel):
+    """Sample an actual frame, independent of the test runner's frame rate."""
+    assert panel.evaluate("""async el => {
+        el.querySelector('.next').click();
+        const deadline = performance.now() + 3500;
+        do {
+            await new Promise(requestAnimationFrame);
+            const motion = el.getAnimations({subtree:true}).find(a =>
+                a.effect.target.matches('.strip, .zoom img, .scenes img'));
+            if (!motion) continue;
+            motion.pause();
+            motion.currentTime = 75;
+            const photos = [...el.querySelectorAll('img')];
+            const ready = photos.length === 2 && photos.every(img => img.naturalWidth);
+            const moving = getComputedStyle(motion.effect.target).transform !== 'none';
+            const [a,b] = photos.map(img => img.getBoundingClientRect());
+            const adjacent = !el.matches('.slides') ||
+                (a.left < el.getBoundingClientRect().left && Math.abs(a.right-b.left) < 1);
+            motion.finish();
+            return ready && moving && adjacent;
+        } while (performance.now() < deadline);
+        return false;
+    }""")
+    expect(panel.locator("img")).to_have_count(1)
+
+
 def gallery(browser, temp):
     deployment = demo(temp / "site")
     with server(deployment) as port:
@@ -22,16 +48,19 @@ def gallery(browser, temp):
         page.evaluate("document.fonts.ready")
         expect(page.locator(".card:visible")).to_have_count(12)
         expect(page.locator(".feature h1")).to_have_text("Озеро Морейн")
-        page.locator(".feature .next").click()
+        page.emulate_media(reduced_motion="no-preference")
+        check_transition(page.locator(".feature"))
         expect(page.locator(".feature h1")).to_have_text("Остров Скай")
         page.locator(".feature .prev").click()
+        expect(page.locator(".feature h1")).to_have_text("Озеро Морейн")
         page.get_by_text("Смотреть фото").click()
         expect(page.locator("dialog")).to_be_visible()
         expect(page.locator(".views span")).to_have_text("1")
         expect(page.locator("#photo-title")).to_have_text("Озеро Морейн")
         page.locator("dialog .love").click()
-        page.keyboard.press("ArrowRight")
+        check_transition(page.locator(".stage"))
         expect(page.locator("#photo-title")).to_have_text("Остров Скай")
+        page.emulate_media(reduced_motion="reduce")
         page.keyboard.press("ArrowLeft")
         expect(page.locator(".views span")).to_have_text("2")
         expect(page.locator("dialog .love")).to_have_attribute("aria-pressed", "true")
@@ -96,6 +125,60 @@ def reload_page(browser, temp):
         print("PASS  automatic browser reload after source change")
 
 
+def carousel(browser):
+    with server(ROOT / "site/dist") as port:
+        page = browser.new_page(viewport={"width":390, "height":844},
+                                has_touch=True, reduced_motion="no-preference")
+        photos, errors = [], []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("request", lambda r: photos.append(r.url.split("/")[-1])
+                if r.url.endswith(".webp") else None)
+        page.goto(f"http://127.0.0.1:{port}/#example")
+        slides = page.locator(".slides")
+        slides.scroll_into_view_if_needed()
+        page.wait_for_function("""() => performance.getEntriesByType('resource')
+            .filter(r => r.name.endsWith('.webp')).length === 3""", timeout=4000)
+        assert sorted(photos) == ["lake.webp", "pass.webp", "valley.webp"]
+        check_transition(slides)
+        expect(slides.locator("img")).to_have_attribute("src", "/pass.webp")
+        slides.locator(".prev").focus()
+        page.keyboard.press("ArrowLeft")
+        expect(slides.locator("span")).to_have_text("1 / 3")
+        expect(slides.locator("img")).to_have_count(1)
+        # Wrap around, then change direction during the transition.
+        assert slides.evaluate("""async el => {
+            const strip = el.querySelector('.strip');
+            el.querySelector('.prev').click();
+            await new Promise(requestAnimationFrame);
+            const motion = strip.getAnimations()[0];
+            motion.pause();
+            motion.currentTime = 100;
+            const wrapped = el.querySelector('span').textContent === '3 / 3';
+            el.querySelector('.next').click();
+            await new Promise(requestAnimationFrame);
+            return wrapped && strip.getAnimations()[0] === motion;
+        }""")
+        expect(slides.locator("img")).to_have_count(1)
+        expect(slides.locator("img")).to_have_attribute("src", "/lake.webp")
+        # A burst of clicks should resolve to exactly the requested slide.
+        slides.evaluate("el => {for (let i=0;i<8;i++) el.querySelector('.next').click()}")
+        expect(slides.locator("span")).to_have_text("3 / 3")
+        expect(slides.locator("img")).to_have_count(1)
+        expect(slides.locator("img")).to_have_attribute("src", "/valley.webp")
+        # Trigger the same pointer handlers as a swipe, away from either control.
+        box = slides.bounding_box()
+        y = box["y"] + box["height"]/2
+        page.mouse.move(box["x"] + box["width"]*.7, y)
+        page.mouse.down()
+        page.mouse.move(box["x"] + box["width"]*.3, y, steps=4)
+        page.mouse.up()
+        expect(slides.locator("span")).to_have_text("1 / 3")
+        expect(slides.locator("img")).to_have_count(1)
+        assert len(photos) == 3 and not errors, (photos, errors)
+        page.close()
+        print("PASS  decoded carousel, slide animation, reversal, wrap, bursts and swipe")
+
+
 def framework(browser):
     with server(ROOT / "site/dist") as port:
         origin = f"http://127.0.0.1:{port}"
@@ -111,6 +194,7 @@ def framework(browser):
         expect(page.locator(".output")).not_to_contain_text("Сделай карусель")
         page.locator(".slides .next").click()
         expect(page.locator(".slides img")).to_have_attribute("src", "/pass.webp")
+        assert page.locator(".strip").evaluate("el => el.getAnimations().length") == 0
         page.locator("[data-view=html]").click()
         code = page.locator(".output pre")
         expect(code).to_contain_text('<div class="gallery">')
@@ -170,5 +254,6 @@ if __name__ == "__main__":
         chrome = driver.chromium.launch(executable_path=executable)
         gallery(chrome, Path(work))
         reload_page(chrome, Path(work))
+        carousel(chrome)
         framework(chrome)
         chrome.close()

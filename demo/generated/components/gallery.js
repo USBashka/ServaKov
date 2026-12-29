@@ -26,7 +26,9 @@
   let category = labels.all;
   let visible = sequence;
   let slide = 0;
+  let coverTarget = 0;
   let opened = null;
+  let zoomTarget = null;
   let selection = [];
   let pending;
   const onlySaved = () => location.hash === '#favorites';
@@ -50,10 +52,55 @@
     syncHearts();
   });
 
-  function showFeature(index) {
-    slide = (index + featured.length) % featured.length;
-    const photo = featured[slide];
-    featured.forEach((item, i) => item.image.classList.toggle('shown', i === slide));
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const scenes = get('.scenes');
+  const zoom = get('.zoom');
+  function prepare(image) {
+    image.decoding = 'async';
+    return image.decode?.().catch(() => {});
+  }
+  // Keep the previous photo underneath until the new one covers it completely.
+  function reveal(panel, image, direction) {
+    const previous = panel.lastElementChild;
+    if (previous === image) return;
+    previous?.getAnimations?.().forEach(animation => animation.cancel());
+    image.removeAttribute('aria-hidden');
+    if (!previous || !direction || reduced.matches || !image.animate) {
+      panel.replaceChildren(image);
+      return;
+    }
+    previous.setAttribute('aria-hidden','true');
+    panel.replaceChildren(previous, image);
+    let start;
+    if (panel === scenes) {
+      start = {opacity:0, transform:'translateX(' + direction*3 + '%) scale(1.065)'};
+    } else if ([previous, image].some(img => img.naturalHeight > img.naturalWidth)) {
+      // Avoid sweeping the empty margins of a portrait across the entire viewer.
+      start = {opacity:0, transform:'translateX(' + direction*10 + '%)'};
+    } else {
+      start = {opacity:1, transform:'translateX(' + direction*100 + '%)'};
+    }
+    const motion = image.animate([start, {opacity:1, transform:'none'}], {
+      duration:300, easing:'cubic-bezier(.22,.7,.22,1)'
+    });
+    motion.onfinish = () => {
+      if (panel.lastElementChild === image) previous.remove();
+    };
+  }
+  featured.forEach((photo, i) => {
+    photo.image.dataset.cover = i;
+    photo.ready = prepare(photo.image);
+  });
+  async function showFeature(direction) {
+    const index = (coverTarget + direction + featured.length) % featured.length;
+    coverTarget = index;
+    const photo = featured[index];
+    if (direction) {
+      await photo.ready;
+      if (index !== coverTarget || index === slide) return;
+    }
+    slide = index;
+    reveal(scenes, photo.image, direction);
     get('.feature h1').textContent = photo.name;
     get('.feature .location span').textContent = photo.location;
     get('.feature .love').dataset.id = photo.id;
@@ -61,10 +108,9 @@
     get('.meter i').style.setProperty('--progress', (slide + 1) * 100 / featured.length + '%');
     syncHearts();
   }
-  featured.forEach(photo => get('.scenes').append(photo.image));
   get('.meter span:last-child').textContent = String(featured.length).padStart(2, '0');
-  get('.feature .next').onclick = () => showFeature(slide + 1);
-  get('.feature .prev').onclick = () => showFeature(slide - 1);
+  get('.feature .next').onclick = () => showFeature(1);
+  get('.feature .prev').onclick = () => showFeature(-1);
   get('.view').onclick = () => openPhoto(featured[slide], photos);
 
   const iconIDs = ['mountains', 'waves', 'trees', 'sky', 'rocks'];
@@ -143,17 +189,38 @@
     }
   };
 
-  async function openPhoto(photo, options) {
+  function enlargement(photo) {
+    if (!photo.zoom) {
+      const image = new Image();
+      image.alt = photo.image.alt;
+      image.src = photo.image.src;
+      photo.zoom = {image, ready:prepare(image)};
+    }
+    return photo.zoom;
+  }
+  function neighbor(delta) {
+    const i = (selection.indexOf(zoomTarget) + delta + selection.length) % selection.length;
+    return selection[i];
+  }
+  async function openPhoto(photo, options, direction = 0) {
     selection = options;
+    zoomTarget = photo;
+    const frame = enlargement(photo);
+    if (direction) {
+      await frame.ready;
+      if (zoomTarget !== photo || !dialog.open || opened === photo) return;
+    }
+    if (selection.length > 1) {
+      enlargement(neighbor(1));
+      enlargement(neighbor(-1));
+    }
     opened = photo;
-    const img = get('.stage img');
-    img.src = photo.image.src;
-    img.alt = photo.image.alt;
+    reveal(zoom, frame.image, direction);
     get('#photo-title').textContent = photo.name;
     get('.details .location span').textContent = photo.location;
     get('.description').textContent = photo.description;
     get('dialog .love').dataset.id = photo.id;
-    get('dialog a').href = img.src;
+    get('dialog a').href = frame.image.src;
     get('.stage .prev').hidden = get('.stage .next').hidden = selection.length < 2;
     syncHearts();
     if (!dialog.open) dialog.showModal();
@@ -173,8 +240,7 @@
   }
   function step(delta) {
     if (selection.length < 2) return;
-    const i = (selection.indexOf(opened) + delta + selection.length) % selection.length;
-    openPhoto(selection[i], selection);
+    openPhoto(neighbor(delta), selection, delta);
   }
   get('dialog .next').onclick = () => step(1);
   get('dialog .prev').onclick = () => step(-1);
@@ -197,7 +263,7 @@
     }, {passive: true});
   }
   swipe(get('.stage'), step);
-  swipe(get('.feature'), d => showFeature(slide + d));
+  swipe(get('.feature'), showFeature);
   get('.original').hidden = true;
   get('.interactive').hidden = false;
   showFeature(0);

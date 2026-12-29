@@ -53,23 +53,90 @@
     syncScroll();
   }
   function slider(images) {
-    const slides = el('div','slides'), image = el('img'), count = el('span');
+    const slides = el('div','slides'), strip = el('div','strip'), count = el('span');
     const prev = el('button','prev'), next = el('button','next');
-    let index = 0;
-    function show(i) {
-      index = (i + images.length) % images.length;
-      image.src = images[index].getAttribute('src');
-      image.alt = images[index].alt;
-      count.textContent = (index+1)+' / '+images.length;
+    // Keep the decoded elements. Copy only whitelisted sources and plain alt text.
+    const frames = images.map(node => {
+      const img = el('img');
+      img.alt = node.alt;
+      img.draggable = false;
+      img.decoding = 'async';
+      img.src = node.getAttribute('src');
+      return img;
+    });
+    const ready = frames.map(img => img.decode?.().catch(() => {}));
+    let active = 0, target = 0, request = 0, motion;
+    function select(index) {
+      frames[active].setAttribute('aria-hidden','true');
+      frames[index].removeAttribute('aria-hidden');
+      active = index;
+      count.textContent = (index+1)+' / '+frames.length;
     }
+    async function move(direction) {
+      const id = ++request;
+      target = (target + direction + frames.length) % frames.length;
+      await ready[target];
+      if (id !== request || !slides.isConnected || target === active) return;
+      const from = frames[active], to = frames[target];
+      select(target);
+      if (!strip.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        motion?.cancel();
+        motion = null;
+        strip.replaceChildren(to);
+        return;
+      }
+      if (motion && strip.contains(to)) {
+        // A quick change of direction should retrace the same partial slide.
+        motion.reverse();
+        return;
+      }
+      motion?.cancel();
+      const positions = ['translateX(0)', 'translateX(-100%)'];
+      if (direction > 0) strip.replaceChildren(from, to);
+      else {
+        strip.replaceChildren(to, from);
+        positions.reverse();
+      }
+      const animation = strip.animate({transform:positions}, {
+        duration:320, easing:'cubic-bezier(.22,.7,.22,1)', fill:'both'
+      });
+      motion = animation;
+      animation.onfinish = () => {
+        if (motion !== animation) return;
+        strip.replaceChildren(frames[active]);
+        animation.cancel();
+        motion = null;
+      };
+    }
+    select(0);
+    strip.append(frames[0]);
+    slides.append(strip);
+    if (frames.length === 1) return slides;
+    count.setAttribute('aria-live','polite');
     prev.setAttribute('aria-label','Предыдущий снимок');
     next.setAttribute('aria-label','Следующий снимок');
     prev.innerHTML = next.innerHTML = '<svg><use href="/icons.svg#chevron"/></svg>';
-    prev.onclick = () => show(index-1);
-    next.onclick = () => show(index+1);
-    slides.append(image);
-    if (images.length>1) slides.append(prev,next,count);
-    show(0);
+    prev.onclick = () => move(-1);
+    next.onclick = () => move(1);
+    slides.onkeydown = event => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      move(event.key === 'ArrowLeft' ? -1 : 1);
+    };
+    let start;
+    strip.onpointerdown = event => {
+      if (!event.isPrimary || event.button !== 0) return;
+      start = event;
+      strip.setPointerCapture(event.pointerId);
+    };
+    strip.onpointercancel = () => { start = null; };
+    strip.onpointerup = event => {
+      if (event.pointerId !== start?.pointerId) return;
+      const dx = event.clientX - start.clientX, dy = event.clientY - start.clientY;
+      start = null;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)*1.5) move(dx < 0 ? 1 : -1);
+    };
+    slides.append(prev,next,count);
     return slides;
   }
 

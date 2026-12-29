@@ -18,15 +18,9 @@
   height: 100%;
 }
 .scenes { z-index: -2 }
-.scenes img {
-  object-fit: cover;
-  opacity: 0;
-  transition: opacity .65s;
-  object-position: center 49%;
-}
-.scenes img:first-child { object-position: 54% 46% }
-.scenes img:last-child { object-position: center 55% }
-.scenes .shown { opacity: 1 }
+.scenes img { object-fit: cover; object-position: center 49% }
+.scenes img[data-cover="0"] { object-position: 54% 46% }
+.scenes img[data-cover="2"] { object-position: center 55% }
 .feature::before {
   z-index: -1;
   background: linear-gradient(90deg, #04161770, transparent 70%),
@@ -157,7 +151,9 @@ dialog {
 dialog::backdrop { background: #081312df; backdrop-filter: blur(10px) }
 .lightbox { position: relative }
 .stage { position: relative; background: #0d1110 }
-.stage img { width: 100%; height: min(62dvh,60vw); object-fit: contain }
+.zoom { position: relative; height: min(62dvh,60vw); overflow: hidden; isolation: isolate }
+.zoom img { position: absolute; inset: 0; width: 100%; height: 100%; background: #0d1110; object-fit: contain }
+.stage, .feature { touch-action: pan-y pinch-zoom }
 .stage button, .close { position: absolute; top: 50%; transform: translateY(-50%); background: #0b111159 }
 .stage .prev { left: 16px }
 .stage .next { right: 16px }
@@ -196,7 +192,7 @@ dialog::backdrop { background: #081312df; backdrop-filter: blur(10px) }
   #gallery { padding-top: 30px }
   .categories button { font-size: .82rem; padding-inline: 14px; height: 38px }
   .heading h2 { font-size: 1.86rem }
-  .stage img { height: 50dvh }
+  .zoom { height: 50dvh }
   .details { padding: 15px 16px 21px }
   .description { font-size: .94rem }
   .photo-heading { gap: 6px; flex-wrap: wrap }
@@ -208,7 +204,7 @@ dialog::backdrop { background: #081312df; backdrop-filter: blur(10px) }
   .grid { grid-template-columns: minmax(0,1fr) }
   .card { aspect-ratio: 1.33; border-radius: 16px }
   .caption strong { font-size: 1.35rem }
-  .scenes img:first-child { object-position: 58% center }
+  .scenes img[data-cover="0"] { object-position: 58% center }
 }
 @media (max-width: 389px) {
   .feature { --pad: 14px }
