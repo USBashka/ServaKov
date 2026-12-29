@@ -54,7 +54,7 @@
 <p>Usamos HTTP/1.1 en Linux x86-64 con un AMD EPYC 9V45. Los gráficos muestran la mediana de tres rondas. Cambiamos el orden de los servidores en cada una. Después de un calentamiento de 0,3 segundos, medimos 2 segundos con 16 conexiones persistentes y 1 segundo con una sola conexión.</p>
 <p>ServaKov 0.3.0 guarda documentos en memoria de forma predeterminada. «Sin caché» usa la misma versión con <code>--cache-mb 0</code>. Las demás configuraciones usaron sus mecanismos habituales de entrega de archivos con la caché del sistema operativo ya cargada. FastAPI usó StaticFiles con Uvicorn y Axum usó ServeDir.</p>
 <p>Todas las implementaciones guardan el contador en un archivo con bloqueo, reemplazo atómico y sincronización con el disco. ServaKov 0.3.0 usa un proceso persistente para atender las solicitudes sucesivas. Las consultas a la API no usan la caché de páginas.</p>
-<p><a href="../../results.json">Resultados completos en JSON</a> · <a href="../../downloads/benchmark.zip" download>Descargá el código de la prueba</a></p></article>
+<p><a href="../../results.json">Resultados completos en JSON</a> · <a href="https://github.com/USBashka/ServaKov/tree/master/benchmarks/http">Código de la prueba en GitHub</a></p></article>
 
 
 </main>
@@ -62,7 +62,7 @@
 <a class="brand" href="../../es-AR/"><img src="../../favicon.svg" width="28" height="28" alt="">ServaKov</a>
 <span>Hecho con ServaKov</span>
 <a href="https://github.com/kovalang-org/kova/releases/tag/v0.3.2"><img src="../../kova-version.svg" width="93" height="20" alt="Kova 0.3.2"></a>
-<nav aria-label="Recursos"><a href="../../es-AR/bench/index.md">Markdown</a><a href="../../llms.txt">llms.txt</a><a href="../../downloads/SKILL.md" download>SKILL.md</a><a href="../../downloads/ServaKov-source.zip" download>Código fuente <svg><use href="../../icons.svg#download"/></svg></a></nav>
+<nav aria-label="Recursos"><a href="../../es-AR/bench/index.md">Markdown</a><a href="../../llms.txt">llms.txt</a><a href="../../SKILL.md" download>SKILL.md</a><a href="https://github.com/USBashka/ServaKov/archive/refs/tags/v0.3.2.zip">Código fuente <svg><use href="../../icons.svg#download"/></svg></a></nav>
 </footer>
 <div id="toast" role="status" aria-live="polite" data-copy-label="Copiar código" data-success="Copiado" data-failure="Seleccioná el texto y copialo a mano"></div>
 

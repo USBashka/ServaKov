@@ -42,17 +42,17 @@
 <main class="wrap"><div class="manual"><aside><nav aria-label="На этой странице"><b>На этой странице</b></nav></aside><article><h1 id="документация">Документация</h1>
 <p>ServaKov превращает файлы <code>.html.md</code> в сайт. На выходе у каждой страницы есть HTML и версия для чтения в Markdown. Сборка выполняется локально.</p>
 <h2 id="установка">Установка</h2>
-<p><a href="../downloads/ServaKov-linux-x86_64.tar.gz">Скачайте архив для Linux x86-64</a> и распакуйте его.</p>
+<p><a href="https://github.com/USBashka/ServaKov/releases/latest">Скачайте ServaKov</a> для Linux, macOS или Windows и распакуйте архив. В Windows используйте <code>.\servakov.exe</code> в PowerShell. Пример для <a href="https://github.com/USBashka/ServaKov/releases/latest/download/ServaKov-linux-x86_64.tar.gz">Linux x86-64</a>.</p>
 <pre><code class="language-bash">tar -xzf ServaKov-linux-x86_64.tar.gz
 cd ServaKov-linux-x86_64
 ./servakov init mysite
 ./servakov dev mysite
 </code></pre>
 <p>Стартовая страница доступна на <a href="http://127.0.0.1:3000/">localhost:3000</a>. Файл <code>servakov</code> можно перенести в каталог из <code>PATH</code>. Для работы со статическим сайтом достаточно этого файла.</p>
-<p>В архив также входит собранная фотогалерея. Посмотрите её в другой вкладке.</p>
-<pre><code class="language-bash">./servakov serve ./dist --port 3030
+<p>Архив содержит CLI и инструкцию для агента. Откройте <a href="https://usbashka.github.io/ServaKov/demo/">фотогалерею</a> в браузере. Для локального запуска скачайте <a href="https://github.com/USBashka/ServaKov/releases/latest">Source code (zip)</a> и распакуйте исходники в соседнюю папку <code>ServaKov</code>.</p>
+<pre><code class="language-bash">./servakov dev ../ServaKov/demo --static --port 3030
 </code></pre>
-<p><a href="../downloads/ServaKov-source.zip">Скачать исходный код</a>. Для сборки самого CLI из исходников установите <a href="https://github.com/kovalang-org/kova">Kova</a>, затем выполните <code>kova build --release</code> в корне проекта. Бинарник появится в <code>kova-out/release/</code>.</p>
+<p>Для сборки самого CLI из исходников установите <a href="https://github.com/kovalang-org/kova">Kova</a>, затем выполните <code>kova build --release</code> в корне проекта. Бинарник появится в <code>kova-out/release/</code>.</p>
 <h2 id="страницы-и-шаблоны">Страницы и шаблоны</h2>
 <p>Замените содержимое <code>mysite/pages/index.html.md</code>. Поле <code>title</code> в YAML задаёт заголовок вкладки <code>&lt;title&gt;</code>. Видимый заголовок <code>&lt;h1&gt;</code> задаёт строка с <code>#</code> в теле страницы. Если её пропустить, на странице не появится заголовок из YAML.</p>
 <pre><code class="language-markdown">---
@@ -77,7 +77,7 @@ description: Маршрут на выходные
 ![Тихая долина](/valley.webp)
 {/gallery}
 </code></pre>
-<p><a href="../downloads/SKILL.md">Скачайте SKILL.md</a> в <code>mysite/.agents/skills/servakov/SKILL.md</code>. Откройте проект во внешнем агенте, который поддерживает Skills, и передайте задание.</p>
+<p>Скопируйте <code>.agents/skills/servakov/SKILL.md</code> из архива в <code>mysite/.agents/skills/servakov/SKILL.md</code> или <a href="../SKILL.md">скачайте инструкцию отдельно</a>. Откройте проект во внешнем агенте, который поддерживает Skills, и передайте задание.</p>
 <blockquote>
 <p>Используй навык servakov. Прочитай план, создай недостающие компоненты и переводы. Не изменяй pages/. Проверь строгую сборку.</p>
 </blockquote>
@@ -114,7 +114,7 @@ fn handle(_: String, _: std::Io) String!std::IoError {
 <a class="brand" href="../"><img src="../favicon.svg" width="28" height="28" alt="">ServaKov</a>
 <span>Сайт собран на ServaKov</span>
 <a href="https://github.com/kovalang-org/kova/releases/tag/v0.3.2"><img src="../kova-version.svg" width="93" height="20" alt="Kova 0.3.2"></a>
-<nav aria-label="Ресурсы"><a href="../docs/index.md">Markdown</a><a href="../llms.txt">llms.txt</a><a href="../downloads/SKILL.md" download>SKILL.md</a><a href="../downloads/ServaKov-source.zip" download>Исходники <svg><use href="../icons.svg#download"/></svg></a></nav>
+<nav aria-label="Ресурсы"><a href="../docs/index.md">Markdown</a><a href="../llms.txt">llms.txt</a><a href="../SKILL.md" download>SKILL.md</a><a href="https://github.com/USBashka/ServaKov/archive/refs/tags/v0.3.2.zip">Исходники <svg><use href="../icons.svg#download"/></svg></a></nav>
 </footer>
 <div id="toast" role="status" aria-live="polite" data-copy-label="Копировать код" data-success="Скопировано" data-failure="Выделите текст и скопируйте вручную"></div>
 

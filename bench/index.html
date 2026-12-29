@@ -54,7 +54,7 @@
 <p>Измеряли HTTP/1.1 на Linux x86-64, AMD EPYC 9V45. В трёх сериях меняли порядок серверов. На графике указана медиана. Замеряли по 2 секунды на 16 постоянных соединениях и по 1 секунде на одном. Прогрев занимал 0,3 секунды.</p>
 <p>В ServaKov 0.3.0 кеш документов в памяти включён по умолчанию. В строке «Без кеша» та же версия с флагом <code>--cache-mb 0</code>. Для остальных конфигураций использовали штатную раздачу файлов с прогретым кешем ОС. FastAPI использует StaticFiles и Uvicorn, Axum — ServeDir.</p>
 <p>Счётчик хранится в одном файле. Все реализации используют блокировку, атомарную замену и синхронизацию с диском. В версии 0.3.0 один постоянный процесс обрабатывает запросы вместо запуска программы на каждый вызов. Для запросов API кеш страниц не применяется.</p>
-<p><a href="../results.json">Все результаты в JSON</a> · <a href="../downloads/benchmark.zip" download>Скачать код теста</a></p></article>
+<p><a href="../results.json">Все результаты в JSON</a> · <a href="https://github.com/USBashka/ServaKov/tree/master/benchmarks/http">Код теста на GitHub</a></p></article>
 
 
 </main>
@@ -62,7 +62,7 @@
 <a class="brand" href="../"><img src="../favicon.svg" width="28" height="28" alt="">ServaKov</a>
 <span>Сайт собран на ServaKov</span>
 <a href="https://github.com/kovalang-org/kova/releases/tag/v0.3.2"><img src="../kova-version.svg" width="93" height="20" alt="Kova 0.3.2"></a>
-<nav aria-label="Ресурсы"><a href="../bench/index.md">Markdown</a><a href="../llms.txt">llms.txt</a><a href="../downloads/SKILL.md" download>SKILL.md</a><a href="../downloads/ServaKov-source.zip" download>Исходники <svg><use href="../icons.svg#download"/></svg></a></nav>
+<nav aria-label="Ресурсы"><a href="../bench/index.md">Markdown</a><a href="../llms.txt">llms.txt</a><a href="../SKILL.md" download>SKILL.md</a><a href="https://github.com/USBashka/ServaKov/archive/refs/tags/v0.3.2.zip">Исходники <svg><use href="../icons.svg#download"/></svg></a></nav>
 </footer>
 <div id="toast" role="status" aria-live="polite" data-copy-label="Копировать код" data-success="Скопировано" data-failure="Выделите текст и скопируйте вручную"></div>
 

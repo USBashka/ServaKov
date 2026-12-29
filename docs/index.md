@@ -4,7 +4,7 @@ ServaKov превращает файлы `.html.md` в сайт. На выход
 
 ## Установка
 
-[Скачайте архив для Linux x86-64](../downloads/ServaKov-linux-x86_64.tar.gz) и распакуйте его.
+[Скачайте ServaKov](https://github.com/USBashka/ServaKov/releases/latest) для Linux, macOS или Windows и распакуйте архив. В Windows используйте `.\servakov.exe` в PowerShell. Пример для [Linux x86-64](https://github.com/USBashka/ServaKov/releases/latest/download/ServaKov-linux-x86_64.tar.gz).
 
 ```bash
 tar -xzf ServaKov-linux-x86_64.tar.gz
@@ -15,13 +15,13 @@ cd ServaKov-linux-x86_64
 
 Стартовая страница доступна на [localhost:3000](http://127.0.0.1:3000/). Файл `servakov` можно перенести в каталог из `PATH`. Для работы со статическим сайтом достаточно этого файла.
 
-В архив также входит собранная фотогалерея. Посмотрите её в другой вкладке.
+Архив содержит CLI и инструкцию для агента. Откройте [фотогалерею](https://usbashka.github.io/ServaKov/demo/) в браузере. Для локального запуска скачайте [Source code (zip)](https://github.com/USBashka/ServaKov/releases/latest) и распакуйте исходники в соседнюю папку `ServaKov`.
 
 ```bash
-./servakov serve ./dist --port 3030
+./servakov dev ../ServaKov/demo --static --port 3030
 ```
 
-[Скачать исходный код](../downloads/ServaKov-source.zip). Для сборки самого CLI из исходников установите [Kova](https://github.com/kovalang-org/kova), затем выполните `kova build --release` в корне проекта. Бинарник появится в `kova-out/release/`.
+Для сборки самого CLI из исходников установите [Kova](https://github.com/kovalang-org/kova), затем выполните `kova build --release` в корне проекта. Бинарник появится в `kova-out/release/`.
 
 ## Страницы и шаблоны
 
@@ -58,7 +58,7 @@ description: Маршрут на выходные
 {/gallery}
 ```
 
-[Скачайте SKILL.md](../downloads/SKILL.md) в `mysite/.agents/skills/servakov/SKILL.md`. Откройте проект во внешнем агенте, который поддерживает Skills, и передайте задание.
+Скопируйте `.agents/skills/servakov/SKILL.md` из архива в `mysite/.agents/skills/servakov/SKILL.md` или [скачайте инструкцию отдельно](../SKILL.md). Откройте проект во внешнем агенте, который поддерживает Skills, и передайте задание.
 
 > Используй навык servakov. Прочитай план, создай недостающие компоненты и переводы. Не изменяй pages/. Проверь строгую сборку.
 

@@ -54,7 +54,7 @@
 <p>We used HTTP/1.1 on Linux x86-64 with an AMD EPYC 9V45. The charts show the median of three runs with a different server order each time. Each run used 16 persistent connections for 2 seconds and one connection for 1 second after a 0.3-second warm-up.</p>
 <p>ServaKov 0.3.0 caches documents in memory by default. “No cache” uses the same version with <code>--cache-mb 0</code>. The other configurations used standard file serving with a warm OS cache. FastAPI used StaticFiles with Uvicorn and Axum used ServeDir.</p>
 <p>Each implementation stores the counter in one file with locking, atomic replacement and disk synchronization. ServaKov 0.3.0 uses a single persistent process to handle successive requests. API calls bypass the page cache.</p>
-<p><a href="../../results.json">Full results in JSON</a> · <a href="../../downloads/benchmark.zip" download>Download benchmark code</a></p></article>
+<p><a href="../../results.json">Full results in JSON</a> · <a href="https://github.com/USBashka/ServaKov/tree/master/benchmarks/http">Benchmark code on GitHub</a></p></article>
 
 
 </main>
@@ -62,7 +62,7 @@
 <a class="brand" href="../../en/"><img src="../../favicon.svg" width="28" height="28" alt="">ServaKov</a>
 <span>Built with ServaKov</span>
 <a href="https://github.com/kovalang-org/kova/releases/tag/v0.3.2"><img src="../../kova-version.svg" width="93" height="20" alt="Kova 0.3.2"></a>
-<nav aria-label="Resources"><a href="../../en/bench/index.md">Markdown</a><a href="../../llms.txt">llms.txt</a><a href="../../downloads/SKILL.md" download>SKILL.md</a><a href="../../downloads/ServaKov-source.zip" download>Source <svg><use href="../../icons.svg#download"/></svg></a></nav>
+<nav aria-label="Resources"><a href="../../en/bench/index.md">Markdown</a><a href="../../llms.txt">llms.txt</a><a href="../../SKILL.md" download>SKILL.md</a><a href="https://github.com/USBashka/ServaKov/archive/refs/tags/v0.3.2.zip">Source <svg><use href="../../icons.svg#download"/></svg></a></nav>
 </footer>
 <div id="toast" role="status" aria-live="polite" data-copy-label="Copy code" data-success="Copied" data-failure="Select the text and copy it manually"></div>
 

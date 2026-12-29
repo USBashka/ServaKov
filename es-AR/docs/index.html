@@ -42,17 +42,17 @@
 <main class="wrap"><div class="manual"><aside><nav aria-label="En esta página"><b>En esta página</b></nav></aside><article><h1 id="documentación">Documentación</h1>
 <p>ServaKov transforma archivos <code>.html.md</code> en un sitio web. De cada página obtenés una versión en HTML y otra en Markdown para leer sin la interfaz. Todo se genera en tu equipo.</p>
 <h2 id="instalación">Instalación</h2>
-<p><a href="https://github.com/USBashka/ServaKov/releases/latest">Descargá ServaKov</a> para Linux, macOS o Windows y descomprimí el archivo. En Windows, usá <code>.\servakov.exe</code> desde PowerShell. Este ejemplo es para <a href="../../downloads/ServaKov-linux-x86_64.tar.gz">Linux x86-64</a>.</p>
+<p><a href="https://github.com/USBashka/ServaKov/releases/latest">Descargá ServaKov</a> para Linux, macOS o Windows y descomprimí el archivo. En Windows, usá <code>.\servakov.exe</code> desde PowerShell. Este ejemplo es para <a href="https://github.com/USBashka/ServaKov/releases/latest/download/ServaKov-linux-x86_64.tar.gz">Linux x86-64</a>.</p>
 <pre><code class="language-bash">tar -xzf ServaKov-linux-x86_64.tar.gz
 cd ServaKov-linux-x86_64
 ./servakov init mysite
 ./servakov dev mysite
 </code></pre>
 <p>La página de inicio está en <a href="http://127.0.0.1:3000/">localhost:3000</a>. Podés mover <code>servakov</code> a una carpeta de tu <code>PATH</code>. Con ese archivo alcanza para generar y servir un sitio estático.</p>
-<p>El paquete incluye una galería de fotos lista para usar. Iniciala en otra terminal y abrila en una pestaña nueva.</p>
-<pre><code class="language-bash">./servakov serve ./dist --port 3030
+<p>El archivo incluye la CLI y las instrucciones para el agente. Abrí la <a href="https://usbashka.github.io/ServaKov/demo/es-AR/">galería de fotos</a> en el navegador. Para verla en tu equipo, descargá <a href="https://github.com/USBashka/ServaKov/releases/latest">Source code (zip)</a> y descomprimí el proyecto en una carpeta llamada <code>ServaKov</code>, junto a la carpeta de la CLI.</p>
+<pre><code class="language-bash">./servakov dev ../ServaKov/demo --static --port 3030
 </code></pre>
-<p><a href="../../downloads/ServaKov-source.zip">Descargá el código fuente</a>. Para compilar la CLI, instalá <a href="https://github.com/kovalang-org/kova">Kova</a> y ejecutá <code>kova build --release</code> en la raíz del proyecto. El ejecutable queda en <code>kova-out/release/</code>.</p>
+<p>Para compilar la CLI, instalá <a href="https://github.com/kovalang-org/kova">Kova</a> y ejecutá <code>kova build --release</code> en la raíz del proyecto. El ejecutable queda en <code>kova-out/release/</code>.</p>
 <h2 id="páginas-y-plantillas">Páginas y plantillas</h2>
 <p>Reemplazá el contenido de <code>mysite/pages/index.html.md</code>. El campo <code>title</code> de YAML define el título de la pestaña, <code>&lt;title&gt;</code>. Para que aparezca un encabezado <code>&lt;h1&gt;</code>, escribí una línea con <code>#</code> en el cuerpo de la página. Si la omitís, el título de YAML solo se verá en la pestaña.</p>
 <pre><code class="language-markdown">---
@@ -77,7 +77,7 @@ Cruzamos el **paso de montaña**.
 ![Valle tranquilo](/valley.webp)
 {/gallery}
 </code></pre>
-<p><a href="../../downloads/SKILL.md">Descargá SKILL.md</a> en <code>mysite/.agents/skills/servakov/SKILL.md</code>. Abrí el proyecto en un agente externo compatible con Skills y dale esta tarea.</p>
+<p>Copiá <code>.agents/skills/servakov/SKILL.md</code> del archivo en <code>mysite/.agents/skills/servakov/SKILL.md</code> o <a href="../../SKILL.md">descargá las instrucciones por separado</a>. Abrí el proyecto en un agente externo compatible con Skills y dale esta tarea.</p>
 <blockquote>
 <p>Usá la habilidad servakov. Leé el plan, creá los componentes y las traducciones que faltan. Dejá pages/ sin cambios. Verificá la compilación en modo estricto.</p>
 </blockquote>
@@ -114,7 +114,7 @@ fn handle(_: String, _: std::Io) String!std::IoError {
 <a class="brand" href="../../es-AR/"><img src="../../favicon.svg" width="28" height="28" alt="">ServaKov</a>
 <span>Hecho con ServaKov</span>
 <a href="https://github.com/kovalang-org/kova/releases/tag/v0.3.2"><img src="../../kova-version.svg" width="93" height="20" alt="Kova 0.3.2"></a>
-<nav aria-label="Recursos"><a href="../../es-AR/docs/index.md">Markdown</a><a href="../../llms.txt">llms.txt</a><a href="../../downloads/SKILL.md" download>SKILL.md</a><a href="../../downloads/ServaKov-source.zip" download>Código fuente <svg><use href="../../icons.svg#download"/></svg></a></nav>
+<nav aria-label="Recursos"><a href="../../es-AR/docs/index.md">Markdown</a><a href="../../llms.txt">llms.txt</a><a href="../../SKILL.md" download>SKILL.md</a><a href="https://github.com/USBashka/ServaKov/archive/refs/tags/v0.3.2.zip">Código fuente <svg><use href="../../icons.svg#download"/></svg></a></nav>
 </footer>
 <div id="toast" role="status" aria-live="polite" data-copy-label="Copiar código" data-success="Copiado" data-failure="Seleccioná el texto y copialo a mano"></div>
 
