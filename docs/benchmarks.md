@@ -70,6 +70,6 @@ python3 tests/latency.py --json kova-out/localhost.json
 python3 tests/benchmark.py --only prose --pages 1000 --runs 7
 ```
 
-Для сравнения с 0.1.0 соберите коммит `abd563c` в отдельной директории и запустите текущий `tests/benchmark.py --binary /путь/к/старому/servakov` через `python3` с доступными Pandoc и PyYAML. Для старого CLI параметр `--compile` не нужен, он измеряет компиляцию текущего дерева исходников.
+Для сравнения с 0.1.0 соберите коммит `d74fe1a` в отдельной директории и запустите текущий `tests/benchmark.py --binary /путь/к/старому/servakov` через `python3` с доступными Pandoc и PyYAML. Для старого CLI параметр `--compile` не нужен, он измеряет компиляцию текущего дерева исходников.
 
 Все измерения доступны в JSON для [сборки 0.1.0](benchmarks/0.1.0.json), [сборки 0.2.0](benchmarks/0.2.0.json) и [HTTP 0.2.0](benchmarks/localhost.json).
