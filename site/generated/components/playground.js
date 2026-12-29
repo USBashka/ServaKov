@@ -1,5 +1,7 @@
 (async () => {
   const $ = sel => document.querySelector('#example ' + sel);
+  const base = new URL('../', document.currentScript.src).pathname;
+  const photoPath = node => base + node.getAttribute('src').slice(1);
   const el = (tag, cls, text) => {
     const node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -61,7 +63,7 @@
       img.alt = node.alt;
       img.draggable = false;
       img.decoding = 'async';
-      img.src = node.getAttribute('src');
+      img.src = photoPath(node);
       return img;
     });
     const ready = frames.map(img => img.decode?.().catch(() => {}));
@@ -115,7 +117,7 @@
     count.setAttribute('aria-live','polite');
     prev.setAttribute('aria-label','Предыдущий снимок');
     next.setAttribute('aria-label','Следующий снимок');
-    prev.innerHTML = next.innerHTML = '<svg><use href="/icons.svg#chevron"/></svg>';
+    prev.innerHTML = next.innerHTML = '<svg><use href="'+base+'icons.svg#chevron"/></svg>';
     prev.onclick = () => move(-1);
     next.onclick = () => move(1);
     slides.onkeydown = event => {
@@ -150,7 +152,7 @@
     if (node.localName==='img') {
       if (!localPhoto(node)) return node.alt || '';
       const image = el('img');
-      image.src = node.getAttribute('src');
+      image.src = photoPath(node);
       image.alt = node.alt;
       return image;
     }
@@ -197,7 +199,7 @@
   };
   highlight();
   try {
-    const {instantiate} = await import('/playground/app.js');
+    const {instantiate} = await import(base+'playground/app.js');
     module = await instantiate();
     render();
   } catch {

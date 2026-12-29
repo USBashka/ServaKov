@@ -226,6 +226,7 @@
     if (!dialog.open) dialog.showModal();
     const counter = get('.views');
     counter.hidden = true;
+    if (document.documentElement.hasAttribute('data-static')) return;
     pending?.abort();
     pending = new AbortController();
     try {

@@ -248,6 +248,53 @@ def framework(browser):
         print("PASS  framework website, offline WASM editor, docs, benchmark, mobile menu and downloads")
 
 
+def github_pages(browser, temp):
+    deployment = temp / "pages"
+    public = deployment / "public"
+    write(public / "llms.txt", "# Host\n")
+    write(public / "index.html", "<title>Host</title>")
+    shutil.copytree(ROOT / "kova-out/pages", public / "ServaKov")
+    assert (public / "ServaKov/.nojekyll").is_file()
+    with server(deployment, static=True) as port:
+        base = f"http://127.0.0.1:{port}/ServaKov/"
+        page = browser.new_page(reduced_motion="reduce")
+        page.set_default_timeout(5000)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("response", lambda r: errors.append(r.url) if r.status >= 400 else None)
+        page.on("request", lambda r: errors.append(r.url)
+                if r.method != "GET" or not r.url.startswith(base) else None)
+        page.goto(base)
+        expect(page.locator(".output h1")).to_have_text("Путешествие в горы")
+        page.locator(".slides .next").click()
+        expect(page.locator(".slides img")).to_have_attribute("src", "/ServaKov/pass.webp")
+        assert page.get_by_alt_text("Kova 0.3.2").evaluate("img => img.naturalWidth === 93")
+        for width in (320, 390, 820, 830, 1024, 1366):
+            page.set_viewport_size({"width":width, "height":920})
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+        page.locator("#nav").get_by_text("Скорость").click()
+        expect(page.locator(".charts section")).to_have_count(4)
+        page.locator("#nav").get_by_text("Документация").click()
+        expect(page.locator(".manual nav a")).to_have_count(5)
+        page.locator("#nav").get_by_text("Галерея").click()
+        expect(page).to_have_url(base + "demo/")
+        page.get_by_text("Смотреть фото").click()
+        page.locator("dialog .next").click()
+        expect(page.locator("#photo-title")).to_have_text("Остров Скай")
+        expect(page.locator(".views")).to_be_hidden()
+        page.keyboard.press("Escape")
+        page.locator(".language button").click()
+        page.get_by_text("English").click()
+        expect(page).to_have_url(base + "demo/en/")
+        page.locator("#links").get_by_text("About").click()
+        expect(page).to_have_url(base + "demo/en/about/")
+        page.locator("footer").get_by_role("link", name="ServaKov", exact=True).click()
+        expect(page).to_have_url(base)
+        assert not errors, errors
+        page.close()
+        print("PASS  Pages subdirectory, badge, gallery, WASM and navigation without API")
+
+
 if __name__ == "__main__":
     with sync_playwright() as driver, tempfile.TemporaryDirectory() as work:
         executable = os.getenv("CHROMIUM") or shutil.which("chromium")
@@ -256,4 +303,5 @@ if __name__ == "__main__":
         reload_page(chrome, Path(work))
         carousel(chrome)
         framework(chrome)
+        github_pages(chrome, Path(work))
         chrome.close()

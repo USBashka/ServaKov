@@ -1,6 +1,10 @@
 # ServaKov
 
+[![Kova 0.3.2](site/public/kova-version.svg)](https://github.com/kovalang-org/kova/releases/tag/v0.3.2)
+
 Веб-фреймворк на Kova для сайтов из `.html.md`. Автор редактирует Markdown в `pages/`. Внешний агент читает [SKILL.md](.agents/skills/servakov/SKILL.md) и готовит компоненты, переводы и обработчики в `generated/`. Обычная страница собирается сразу. В ServaKov нет встроенного агента, клиента LLM и фоновых запросов к провайдерам.
+
+[Сайт ServaKov](https://usbashka.github.io/ServaKov/) · [Редактор](https://usbashka.github.io/ServaKov/#example) · [Демогалерея](https://usbashka.github.io/ServaKov/demo/) · [Документация](https://usbashka.github.io/ServaKov/docs/)
 
 ## Сайт ServaKov
 
@@ -14,6 +18,10 @@ make website
 ```
 
 Откройте [пример](http://127.0.0.1:3000/#example), [руководство](http://127.0.0.1:3000/docs/) и [результаты замеров](http://127.0.0.1:3000/bench/). Для публикации достаточно содержимого `site/dist/public/`. Готовая сборка сайта автономна. `make playground` обновляет WebAssembly после изменений парсеров.
+
+### GitHub Pages
+
+Команда `make pages` собирает сайт и двуязычную галерею в `kova-out/pages/` с относительными ссылками. Для публикации перенесите содержимое этого каталога вместе с `.nojekyll` в корень ветки `gh-pages`. Исходники остаются в `master`. На статическом хостинге работают редактор, карусели, поиск, фильтры, избранное и переключение языка. Счётчик просмотров доступен при запуске демо с API.
 
 ## Быстрый старт с готовым CLI
 

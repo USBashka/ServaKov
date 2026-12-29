@@ -6,7 +6,7 @@
   const value = (n,decimals=0)=>n.toLocaleString('ru-RU',{minimumFractionDigits:decimals,maximumFractionDigits:decimals});
   let data;
   try {
-    const response = await fetch('/results.json');
+    const response = await fetch(new URL('../results.json', document.currentScript.src));
     data = await response.json();
   } catch {
     panel.textContent = 'Не удалось загрузить результаты измерений.';
