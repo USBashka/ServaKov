@@ -28,15 +28,6 @@ fn (p: Project).render_layer(
     return html
 }
 
-fn first_heading(md: String, file: String) String {
-    for line in md.lines() {
-        if line.starts_with("# ") {
-            return line[2..].trim().clone()
-        }
-    }
-    return path::basename(file).trim_suffix(".html.md").clone()
-}
-
 fn (p: Project).render_page(
     layers: []String,
     lang: String,
@@ -68,8 +59,11 @@ fn (p: Project).render_page(
             names->add(block.clone())
         }
     }
-    let heading: String = first_heading(clean, page.file)
-    let title: String = (fields.get("meta.title") ?? heading).clone()
+    let title: String = document_title(
+        fields,
+        clean,
+        path::basename(page.file).trim_suffix(".html.md"),
+    )
     let description: String = (fields.get("meta.description") ?? "").clone()
     fields->put("title", title.clone())
     fields->put("description", description.clone())
@@ -79,17 +73,8 @@ fn (p: Project).render_page(
     fields->put("home", "/${p.prefix(lang)}")
     fields->put("md_url", "${url}index.md")
 
-    var head = """
-        <!doctype html>
-        <html lang="${lang}">
-        <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>${escape_html(title)}</title>
-        <meta name="description" content="${escape_html(description)}">
-        <link rel="alternate" type="text/markdown" href="${url}index.md">
-
-        """
+    var head: String = document_head(lang, title, description)
+    head->append("<link rel=\"alternate\" type=\"text/markdown\" href=\"${url}index.md\">\n")
     for pair in links.entries() {
         fields->put("url.${pair.key}", pair.value.clone())
         head->append("<link rel=\"alternate\" hreflang=\"${pair.key}\" href=\"${pair.value}\">\n")
@@ -117,6 +102,6 @@ fn (p: Project).render_page(
     for i in 1..<layers.len() {
         body = try p.render_layer(p.parts.at(layers[i]).doc, fields, body, io)
     }
-    let html = "${head}</head>\n<body>\n${body}\n</body>\n</html>\n"
+    let html: String = html_document(head, body)
     return Page{ title: own title, description: own description, html: own html, md: own clean }
 }

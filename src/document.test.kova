@@ -9,6 +9,26 @@ test "nested tags, comments, code and CRLF" (sim: testing::World) {
     testing::expect(doc.clean() == "Текст\n`{raw}`\n~~~\n<!-- demo -->{foo}\n~~~\n")
 }
 
+test "line instructions hide the entire line without changing the block or paragraph" {
+    let raw = "// Начало\r\n{gallery}\r\n  // Сделай карусель {игнорировать}  \r\nФото\r\n//\r\n//\tСтрелки\r\nПодпись\r\n{/gallery}\r\n// Конец"
+    let doc = try Document.read(raw)
+    testing::expect(doc.notes.len() == 4)
+    testing::expect(doc.notes[0] == "Начало")
+    testing::expect(doc.notes[1] == "Сделай карусель {игнорировать}")
+    testing::expect(doc.notes[2] == "Стрелки")
+    testing::expect(doc.notes[3] == "Конец")
+    testing::expect(doc.blocks.len() == 1 && doc.blocks.contains("gallery"))
+    testing::expect(doc.clean() == "Фото\nПодпись\n")
+}
+
+test "slashes in front matter, URLs, text and code stay literal" {
+    let body = "https://example.org\n//cdn.example.org/path\nТекст // ещё\n`// код`\n\n    // код\n\n```js\n// строка\n```\n~~~\n// пример\n~~~\n"
+    let doc = try Document.read("---\ntitle: // данные\n---\n${body}")
+    testing::expect(doc.yaml == "title: // данные\n")
+    testing::expect(doc.notes.len() == 0)
+    testing::expect(doc.clean() == body)
+}
+
 test "bad delimiters" (sim: testing::World) {
     for s in ["<!--", "---\ntitle: a", "{foo}", "{a}{b}{/a}{/b}"] {
         testing::expect(Document.parse(s, "bad", sim.io()).error != null)

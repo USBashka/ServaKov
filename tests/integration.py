@@ -116,10 +116,43 @@ tags: [скалы, озёра]
         self.assertIn("1 built", cli("build", root, "--strict", isolated=True))
         page = (root / "dist/public/index.html").read_text()
         self.assertIn("<title>Тропы: весна</title>", page)
+        self.assertNotIn("Тропы: весна", page.split("<body>")[1])
+        self.assertEqual(page.count("<h1"), 1)
+        self.assertIn(">Дневник</h1>", page)
         self.assertIn("<table>", page)
         self.assertIn("<strong>К реке</strong>", page)
         self.assertIn("checkbox", page)
         self.assertIn("0 built, 1 cached", cli("build", root, isolated=True))
+
+    def test_gallery_line_instruction_and_page_title(self):
+        root = self.root
+        cli("init", root, isolated=True)
+        source = root / "pages/index.html.md"
+        # Exercise the actual editable example from the framework's homepage.
+        home = (ROOT / "site/pages/index.html.md").read_text()
+        example = home.split("```markdown\n", 1)[1].split("```", 1)[0]
+        write(source, example)
+        job = next(item for item in json.loads(cli("plan", root, isolated=True))
+                   if item["source"] == "pages/index.html.md")
+        self.assertEqual(job["instructions"], ["Сделай карусель со стрелками"])
+        self.assertEqual(job["status"], "transform")
+        self.assertEqual(job["missing_components"], ["gallery"])
+        write(root / job["target"], job["stamp"] + "\n{{source}}\n")
+        write(root / "generated/components/gallery.html", "<section>{{content}}</section>")
+        cli("build", root, "--strict", isolated=True)
+        self.assertEqual(source.read_text(), example)
+        public = root / "dist/public"
+        html = (public / "index.html").read_text()
+        md = (public / "index.md").read_text()
+        self.assertIn("<title>Путешествие в горы</title>", html)
+        self.assertEqual(html.count("<h1"), 1)
+        self.assertIn(">Путешествие в горы</h1>", html)
+        self.assertEqual(html.count("<img "), 3)
+        self.assertTrue(md.startswith("# Путешествие в горы\n"))
+        self.assertEqual(md.count("!["), 3)
+        for result in (html, md, (public / "llms.txt").read_text()):
+            self.assertNotIn("Сделай карусель", result)
+            self.assertNotIn("{gallery}", result)
 
     def test_worker_lifetime_failure_and_rebuild(self):
         root = self.root

@@ -36,8 +36,10 @@
       } else if (yaml && line.includes(':')) {
         const pos = line.indexOf(':')+1;
         fragment.append(el('span','key',line.slice(0,pos)),el('span','value',line.slice(pos)));
-      } else if (line.trimStart().startsWith('<!--')) {
+      } else if (line.trimStart().startsWith('<!--') || (!yaml && /^ {0,3}\/\/(?:\s|$)/.test(line))) {
         fragment.append(el('span','comment',line));
+      } else if (!yaml && /^#{1,6}\s/.test(line)) {
+        fragment.append(el('span','key',line));
       } else {
         for (const part of line.split(/(\{\/?[\w-]+\}|\*\*.*?\*\*|!?\[.*?\]|\([^)]*\))/g)) {
           const cls = part.startsWith('{')?'tag':part.startsWith('**')?'strong':
@@ -104,7 +106,7 @@
       result.append(el('p','',page.error));
     } else if (view === 'preview') {
       const template = el('template');
-      template.innerHTML = page.html;
+      template.innerHTML = page.body;
       for (const node of template.content.childNodes) result.append(safe(node));
     } else {
       result.append(el('pre','',page[view]));

@@ -8,6 +8,15 @@ test "single pass interpolation and escaping" {
     testing::expect(html == "<b>&lt;&#39;&amp;&quot;&gt;{{content}}</b><i>{{title}}</i>")
 }
 
+test "page title comes from metadata, then a real heading, then the filename" {
+    var fields = Map<String, String>.new()
+    let text = "```sh\n# example\n```\n\n    # code\n\n# Горы"
+    testing::expect(document_title(fields, text, "index") == "Горы")
+    testing::expect(document_title(fields, "Текст", "index") == "index")
+    fields->put("meta.title", "Во вкладке")
+    testing::expect(document_title(fields, text, "index") == "Во вкладке")
+}
+
 test "ancestor order and missing locales" (sim: testing::World) {
     let io: std::Io = sim.io()
     try write_file("site/pages/template.html.md", "{{content}}", io)

@@ -23,6 +23,52 @@ fn escape_html(s: String) String {
     )
 }
 
+// The CLI and the WebAssembly editor use the same head. Only Markdown emits headings.
+fn document_title(fields: Map<String, String>, md: String, fallback: String) String {
+    let title: ?String = fields.get("meta.title")
+    if title != null {
+        return title.clone()
+    }
+    var width: usize = 0
+    var mark: u8 = 0
+    for line in md.lines() {
+        let trimmed: String = line.trim()
+        if width > 0 {
+            if closing_fence(trimmed, mark, width) {
+                width = 0
+            }
+            continue
+        }
+        if line.starts_with("    ") || line.starts_with("\t") {
+            continue
+        }
+        width = fence_width(trimmed)
+        if width > 0 {
+            mark = trimmed[0]
+        } else if trimmed.starts_with("# ") {
+            return trimmed[2..].trim().clone()
+        }
+    }
+    return fallback.clone()
+}
+
+fn document_head(lang: String, title: String, description: String) String {
+    return """
+        <!doctype html>
+        <html lang="${lang}">
+        <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>${escape_html(title)}</title>
+        <meta name="description" content="${escape_html(description)}">
+
+        """
+}
+
+fn html_document(head: String, body: String) String {
+    return "${head}</head>\n<body>\n${body}\n</body>\n</html>\n"
+}
+
 // The slot is trusted rendered HTML. All other fields are text. Expand exactly once.
 fn substitute(pattern: String, fields: Map<String, String>, slot: String) String {
     var out = ""

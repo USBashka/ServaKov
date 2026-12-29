@@ -3,6 +3,7 @@ import std::serde
 
 struct Example implements serde::Serialize {
     html: String = "" #key("html"),
+    body: String = "" #key("body"),
     md: String = "" #key("md"),
     cause: String = "" #key("error"),
 }
@@ -41,11 +42,8 @@ export js fn render(source: String) String {
     if body.error != null {
         return Example{ cause: body.error.message.clone(), .. }.encoded()
     }
-    let title: String = fields.get("title") ?? ""
-    var html = ""
-    if title.len() > 0 {
-        html->append("<h1>${escape_html(title)}</h1>\n")
-    }
-    html->append(body)
-    return Example{ html: html, md: doc.clean(), .. }.encoded()
+    let md: String = doc.clean()
+    let title: String = document_title(vars, md, "index")
+    let head: String = document_head("ru", title, fields.get("description") ?? "")
+    return Example{ html: html_document(head, body), body: body, md: md, .. }.encoded()
 }
