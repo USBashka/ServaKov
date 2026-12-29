@@ -61,7 +61,7 @@
 .view {
   height: 51px;
   background: white;
-  color: var(--ink);
+  color: #151c1c;
   padding: 0 24px;
   border-radius: 99px;
   font-weight: 750;
@@ -213,3 +213,6 @@ dialog::backdrop { background: #081312df; backdrop-filter: blur(10px) }
   .actions { gap: 5px }
   .slide-controls .round { width: 36px; height: 36px }
 }
+dialog { background: var(--paper) }
+[data-theme=dark] :is(.empty, .count, .card, .photo-heading .round:hover, .categories button:hover, .find:hover) { background: #20332f }
+[data-theme=dark] :is(.categories button[aria-pressed=true], .find[aria-expanded=true], .empty button) { color: var(--paper); background: var(--green) }

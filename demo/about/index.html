@@ -4,17 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>О проекте · Простор</title>
-<meta name="description" content="Как устроен двуязычный фотоальбом на ServaKov">
+<meta name="description" content="Как устроен фотоальбом на трёх языках на ServaKov">
 <link rel="alternate" type="text/markdown" href="../about/index.md">
 <link rel="alternate" hreflang="ru" href="../about/">
 <link rel="alternate" hreflang="en" href="../en/about/">
+<link rel="alternate" hreflang="es-AR" href="../es-AR/about/">
 <link rel="stylesheet" href="../style.css">
 <link rel="stylesheet" href="../_components/navigation.css">
 <script defer src="../_components/navigation.js"></script>
 </head>
 <body>
+<script src="../preferences.js"></script>
 <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
   <symbol id="heart" viewBox="0 0 24 24"><path d="M20.8 4.9a5.5 5.5 0 0 0-7.8 0L12 6l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.3a5.5 5.5 0 0 0 0-7.8Z"/></symbol>
+  <symbol id="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></symbol>
+  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
   <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5C6.5 7 6.5 17 12 21.5 17.5 17 17.5 7 12 2.5Z"/></symbol>
   <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
@@ -55,8 +59,12 @@
       <div class="popover" id="lang-list" hidden>
         <a href="../about/" lang="ru" hreflang="ru">Русский</a>
         <a href="../en/about/" lang="en" hreflang="en">English</a>
+        <a href="../es-AR/about/" lang="es-AR" hreflang="es-AR">Español (Argentina)</a>
+        <a href="../about/" id="auto-lang">Язык браузера</a>
+        <button id="system-theme" hidden>Системная тема</button>
       </div>
     </div>
+    <button id="theme" aria-pressed="false" title="Тёмная тема" aria-label="Тёмная тема"><svg class="icon"><use href="#moon"/></svg></button>
     <button class="menu-button" aria-label="Меню" aria-expanded="false" aria-controls="links">
       <svg class="icon"><use href="#menu"/></svg>
     </button>
@@ -69,10 +77,10 @@
 <h1 id="о-проекте">О проекте</h1>
 <p><strong>Простор</strong> — небольшой атлас природных ландшафтов. Откройте снимок на весь экран, полистайте подборку стрелками и отметьте любимые места сердечком.</p>
 <p><img src="../img/10.webp" alt="Мягкий свет над долиной" /></p>
-<h2 id="один-текст-на-двух-языках">Один текст на двух языках</h2>
-<p>Мы пишем на русском в обычных файлах Markdown. Внешний агент подготовил английские переводы, оформление и код галереи в отдельной папке. ServaKov собирает обе версии, а для чтения без интерфейса оставляет <a href="../index.md">чистый Markdown</a>.</p>
+<h2 id="один-текст-на-трёх-языках">Один текст на трёх языках</h2>
+<p>Мы пишем на русском в обычных файлах Markdown. Внешний агент подготовил переводы на английский и аргентинский испанский, оформление и код галереи в отдельной папке. ServaKov собирает все три версии, а для чтения без интерфейса оставляет <a href="../index.md">чистый Markdown</a>.</p>
 <h2 id="что-запоминает-галерея">Что запоминает галерея</h2>
-<p>Избранное хранится в этом браузере и доступно на обоих языках. При открытии фотографии сервер увеличивает общий счётчик просмотров без учётных записей. Снимки взяты с <a href="https://unsplash.com/license">Unsplash</a>, шрифт — Manrope.</p>
+<p>Избранное хранится в этом браузере и доступно на всех трёх языках. В версии с сервером каждое открытие фотографии увеличивает общий счётчик просмотров без учётных записей. Снимки взяты с <a href="https://unsplash.com/license">Unsplash</a>, шрифт — Manrope.</p>
 <p><a href="../#gallery">Вернуться в галерею →</a></p>
 
 </article>

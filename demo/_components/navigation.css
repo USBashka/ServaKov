@@ -8,15 +8,15 @@
   font-size: .96rem;
   font-weight: 650;
 }
-.wordmark, .masthead nav p, .tools, .saved-link, .language button {
+.wordmark, .masthead nav p, .tools, .saved-link, .language > button {
   display: flex;
   align-items: center;
 }
 .wordmark { font-weight: 800; font-size: 1.77rem; gap: 9px; letter-spacing: -.06em; line-height: 1; justify-self: start }
 .wordmark svg { color: var(--green); width: 44px }
 .masthead nav p { gap: clamp(24px, 3vw, 48px) }
-.masthead nav a { padding-block: 8px; position: relative; color: #525a5a }
-.masthead nav a[aria-current], .masthead nav a:hover, .language a:hover, .language button:hover {
+.masthead nav a { padding-block: 8px; position: relative; color: var(--muted) }
+.masthead nav a[aria-current], .masthead nav a:hover, .language a:hover, .language > button:hover {
   color: var(--green);
 }
 .masthead nav a[aria-current]::after {
@@ -42,29 +42,29 @@
   border-radius: 12px;
 }
 .language { position: relative }
-.language button { text-transform: uppercase; gap: 7px; padding-block: 10px; font-size: .9rem; font-weight: 750 }
-.language button svg:last-child { width: 15px; stroke-width: 2.2 }
+.language > button { text-transform: uppercase; gap: 7px; padding-block: 10px; font-size: .9rem; font-weight: 750 }
+.language > button svg:last-child { width: 15px; stroke-width: 2.2 }
 .popover, .masthead nav.open {
   display: grid;
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
   border-radius: 16px;
-  background: white;
+  background: var(--paper);
   border: 1px solid var(--edge);
   padding: 7px;
   box-shadow: 0 10px 32px #1c272c18;
 }
-.language a { padding: .6rem 1.1rem; border-radius: 10px; min-width: 135px }
+.language a { padding: .6rem 1.1rem; border-radius: 10px; white-space: nowrap }
 .language a[aria-current] { color: var(--green); background: #edf5f1 }
 .menu-button { display: none }
-@media (max-width: 980px) {
+@media (max-width: 1080px) {
   .masthead { display: flex; justify-content: space-between }
   .saved-link { padding: 10px; position: relative }
   .saved-link span { display: none }
   .saved-link b { position: absolute; top: -4px; right: -5px; font-size: 10px; min-width: 17px; line-height: 17px }
 }
-@media (max-width: 760px) {
+@media (max-width: 805px) {
   .masthead { min-height: 74px }
   .wordmark { font-size: 1.42rem; gap: 6px }
   .wordmark svg { width: 35px }
@@ -73,7 +73,22 @@
   .masthead nav p { flex-direction: column; gap: 10px; align-items: start }
   .menu-button { display: block; padding-block: 10px }
   .saved-link { border: none; padding: 4px }
-  .language button { gap: 4px }
-  .language button svg:first-child { display: none }
+  .language > button { gap: 4px }
+  .language > button svg:first-child { display: none }
   .tools { gap: 14px }
+}
+#theme { padding-block: 10px }
+#theme:hover { color: var(--green) }
+.language > button { white-space: nowrap }
+.popover { font-size: .9rem }
+#auto-lang, #system-theme { border-top: 1px solid var(--edge); border-radius: 0; color: var(--muted); font-size: .84rem; white-space: nowrap; padding: .6rem 1.1rem; text-align: left }
+#auto-lang.active::after { content: " ✓"; color: var(--green) }
+#auto-lang:hover, #system-theme:hover { color: var(--green) }
+[data-theme=dark] .saved-link:is(:hover,[aria-current]), [data-theme=dark] .language a[aria-current] { background: #203931; border-color: #36534a }
+[data-theme=dark] .saved-link b { color: var(--paper) }
+@media (max-width: 380px) {
+  .masthead .tools { gap: 9px }
+  .wordmark { font-size: 1.26rem }
+  .wordmark svg { width: 30px }
+  .language > button { font-size: .8rem; gap: 2px }
 }

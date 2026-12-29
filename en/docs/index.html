@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documentation — ServaKov</title>
+<meta name="description" content="Installing the CLI, writing .html.md pages, using templates, external agents, translations, the API and caching.">
+<link rel="alternate" type="text/markdown" href="../../en/docs/index.md">
+<link rel="alternate" hreflang="ru" href="../../docs/">
+<link rel="alternate" hreflang="en" href="../../en/docs/">
+<link rel="alternate" hreflang="es-AR" href="../../es-AR/docs/">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="stylesheet" href="../../style.css">
+<script defer src="../../_components/guide.js"></script>
+<script defer src="../../_components/frame.js"></script>
+</head>
+<body>
+<script src="../../preferences.js"></script>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="../../en/"><img src="../../favicon.svg" width="36" height="36" alt="">ServaKov</a>
+    <nav id="nav" aria-label="Main navigation">
+      <a href="../../en/#how">How it works</a><a href="../../en/#example">Example</a><a href="../../demo/en/">Gallery</a><a href="../../en/docs/">Docs</a><a href="../../en/bench/">Performance</a>
+    </nav>
+    <div class="actions">
+      <div class="language">
+        <button aria-expanded="false" aria-label="Language" aria-controls="lang-list">en<svg><use href="../../icons.svg#chevron"/></svg></button>
+        <div class="popover" id="lang-list" hidden>
+          <a href="../../docs/" lang="ru" hreflang="ru">Русский</a>
+          <a href="../../en/docs/" lang="en" hreflang="en">English</a>
+          <a href="../../es-AR/docs/" lang="es-AR" hreflang="es-AR">Español (Argentina)</a>
+          <a href="../../docs/" id="auto-lang">Browser language</a>
+          <button id="system-theme" hidden>Use system theme</button>
+        </div>
+      </div>
+      <button class="icon" id="theme" aria-label="Dark theme" aria-pressed="false" title="Dark theme"><svg><use href="../../icons.svg#moon"/></svg></button>
+      <a class="button dark" href="https://github.com/USBashka/ServaKov/releases/latest" aria-label="Download" title="All platforms"><svg><use href="../../icons.svg#download"/></svg><span>Download</span></a>
+      <button class="icon" id="menu" aria-label="Menu" aria-controls="nav" aria-expanded="false"><svg><use href="../../icons.svg#menu"/></svg></button>
+    </div>
+  </div>
+</header>
+<main class="wrap"><div class="manual"><aside><nav aria-label="On this page"><b>On this page</b></nav></aside><article><h1 id="documentation">Documentation</h1>
+<p>ServaKov turns <code>.html.md</code> files into a website. Every page includes both HTML and a readable Markdown version. The build runs locally.</p>
+<h2 id="installation">Installation</h2>
+<p><a href="https://github.com/USBashka/ServaKov/releases/latest">Download ServaKov</a> for Linux, macOS or Windows and extract the archive. On Windows, run <code>.\servakov.exe</code> in PowerShell. Here is an example for <a href="../../downloads/ServaKov-linux-x86_64.tar.gz">Linux x86-64</a>.</p>
+<pre><code class="language-bash">tar -xzf ServaKov-linux-x86_64.tar.gz
+cd ServaKov-linux-x86_64
+./servakov init mysite
+./servakov dev mysite
+</code></pre>
+<p>The starter page is available at <a href="http://127.0.0.1:3000/">localhost:3000</a>. You can move <code>servakov</code> to a directory on your <code>PATH</code>. This one file is enough to build and serve static sites.</p>
+<p>The archive includes a prebuilt photo gallery. Start it in a separate terminal and open it in a new tab.</p>
+<pre><code class="language-bash">./servakov serve ./dist --port 3030
+</code></pre>
+<p><a href="../../downloads/ServaKov-source.zip">Download the source</a>. To build the CLI yourself, install <a href="https://github.com/kovalang-org/kova">Kova</a> and run <code>kova build --release</code> from the project root. Find the binary in <code>kova-out/release/</code>.</p>
+<h2 id="pages-and-templates">Pages and templates</h2>
+<p>Replace the contents of <code>mysite/pages/index.html.md</code>. The YAML field <code>title</code> sets the browser tab title, <code>&lt;title&gt;</code>. Write a line starting with <code>#</code> in the body to create a visible <code>&lt;h1&gt;</code>. If you skip that line, the YAML title stays out of the page body.</p>
+<pre><code class="language-markdown">---
+title: A hike to the lake
+description: A weekend route
+---
+# Day one
+
+We cross the **mountain pass**.
+</code></pre>
+<p>Put your shared layout in <code>pages/template.html.md</code>. ServaKov inserts each page body into <code>{{content}}</code>. A section template wraps its pages before the outer template is applied. Files in <code>public/</code> are served from the site root. Add <code>public/style.css</code> to customize the design.</p>
+<pre><code class="language-html">&lt;header&gt;&lt;a href="{{home}}"&gt;{{site}}&lt;/a&gt;&lt;/header&gt;
+&lt;main&gt;{{content}}&lt;/main&gt;
+&lt;footer&gt;&lt;a href="{{md_url}}"&gt;Markdown&lt;/a&gt;&lt;/footer&gt;
+</code></pre>
+<h2 id="components-and-translations">Components and translations</h2>
+<p>ServaKov renders plain pages directly. To add a carousel, use a <code>{gallery}</code> block. Start a new line with <code>//</code> and a space, then describe the task. This instruction appears in <code>servakov plan</code> and is omitted from HTML and clean Markdown. Put the example images in <code>mysite/public/</code>.</p>
+<pre><code class="language-markdown">{gallery}
+// Make a carousel with arrow buttons
+![Mountain lake](/lake.webp)
+![At the pass](/pass.webp)
+![Quiet valley](/valley.webp)
+{/gallery}
+</code></pre>
+<p><a href="../../downloads/SKILL.md">Download SKILL.md</a> to <code>mysite/.agents/skills/servakov/SKILL.md</code>. Open the project in an external agent that supports skills and give it this task.</p>
+<blockquote>
+<p>Use the servakov skill. Read the plan and create the missing components and translations. Keep pages/ unchanged. Verify the strict build.</p>
+</blockquote>
+<p>For a Russian source, set <code>"lang": "ru"</code> and <code>"languages": ["en", "es-AR"]</code> in <code>servakov.json</code>. The agent stores translations in <code>generated/en/</code> and <code>generated/es-AR/</code> and ties them to source hashes. Run the plan again after editing the original.</p>
+<pre><code class="language-bash">./servakov plan mysite
+./servakov build mysite --strict
+</code></pre>
+<h2 id="server-handlers">Server handlers</h2>
+<p>Save the following code in <code>mysite/generated/server/hello.kova</code>. The first line enables a persistent process. ServaKov generates the request loop and compiles the handler during the build. The Kova compiler must be on your PATH for this step.</p>
+<pre><code class="language-kova">// servakov: worker
+import std
+
+fn handle(_: String, _: std::Io) String!std::IoError {
+    return """{"message":"Hello!"}"""
+}
+</code></pre>
+<pre><code class="language-bash">./servakov build mysite --strict
+./servakov serve mysite --workers 2
+</code></pre>
+<p>Open the <a href="http://127.0.0.1:3000/api/hello">API response</a>. The function receives a single line of JSON with <code>method</code>, <code>query</code> and <code>body</code>. Return one line of JSON. Send logs to stderr. Review the code before running it because handlers have the server’s permissions. Regular programs with <code>main</code> run once per request.</p>
+<h2 id="caching-and-deployment">Caching and deployment</h2>
+<p>The builder stores results in <code>.servakov/</code> and rebuilds only affected pages. Use <code>build --force</code> to bypass the build cache. By default the server keeps up to 32 MiB of HTML, Markdown and <code>llms.txt</code> in memory. Change the limit with <code>--cache-mb</code> or set it to 0 to disable the memory cache.</p>
+<pre><code class="language-bash">./servakov build mysite --strict
+./servakov serve mysite --cache-mb 64
+</code></pre>
+<p>For a standalone server, copy the CLI and the entire <code>dist/</code> directory, preserving executable permissions. For static hosting, run <code>./servakov build mysite --static --strict</code> and publish only the contents of <code>dist/public/</code>.</p>
+<p>Access any page as <code>index.md</code> or request it with the <code>Accept: text/markdown</code> header. See <a href="../../en/docs/index.md">this document in Markdown</a> and <a href="../../llms.txt">the page index</a>.</p>
+
+</article></div>
+
+
+</main>
+<footer class="wrap foot">
+<a class="brand" href="../../en/"><img src="../../favicon.svg" width="28" height="28" alt="">ServaKov</a>
+<span>Built with ServaKov</span>
+<a href="https://github.com/kovalang-org/kova/releases/tag/v0.3.2"><img src="../../kova-version.svg" width="93" height="20" alt="Kova 0.3.2"></a>
+<nav aria-label="Resources"><a href="../../en/docs/index.md">Markdown</a><a href="../../llms.txt">llms.txt</a><a href="../../downloads/SKILL.md" download>SKILL.md</a><a href="../../downloads/ServaKov-source.zip" download>Source <svg><use href="../../icons.svg#download"/></svg></a></nav>
+</footer>
+<div id="toast" role="status" aria-live="polite" data-copy-label="Copy code" data-success="Copied" data-failure="Select the text and copy it manually"></div>
+
+
+</body>
+</html>

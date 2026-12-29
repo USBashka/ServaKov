@@ -1,5 +1,6 @@
 (async () => {
   const $ = sel => document.querySelector('#example ' + sel);
+  const labels = $('.workspace').dataset;
   const base = new URL('../', document.currentScript.src).pathname;
   const photoPath = node => base + node.getAttribute('src').slice(1);
   const el = (tag, cls, text) => {
@@ -15,7 +16,7 @@
   field.wrap = 'off';
   field.spellcheck = false;
   field.maxLength = 10000;
-  field.setAttribute('aria-label','Редактор index.html.md');
+  field.setAttribute('aria-label',labels.editor);
   pre.setAttribute('aria-hidden','true');
   numbers.setAttribute('aria-hidden','true');
   editor.append(numbers,field);
@@ -115,8 +116,8 @@
     slides.append(strip);
     if (frames.length === 1) return slides;
     count.setAttribute('aria-live','polite');
-    prev.setAttribute('aria-label','Предыдущий снимок');
-    next.setAttribute('aria-label','Следующий снимок');
+    prev.setAttribute('aria-label',labels.prev);
+    next.setAttribute('aria-label',labels.next);
     prev.innerHTML = next.innerHTML = '<svg><use href="'+base+'icons.svg#chevron"/></svg>';
     prev.onclick = () => move(-1);
     next.onclick = () => move(1);
@@ -170,7 +171,7 @@
     if (!page) return;
     result.replaceChildren();
     live.classList.toggle('error',Boolean(page.error));
-    live.textContent = page.error ? 'Ошибка' : 'Live';
+    live.textContent = page.error ? labels.error : 'Live';
     if (page.error) {
       result.append(el('p','',page.error));
     } else if (view === 'preview') {
@@ -183,8 +184,8 @@
   }
   function render() {
     if (!module) return;
-    try { page = JSON.parse(module.render(field.value)); }
-    catch { page = {error:'Не удалось разобрать пример. Проверьте вложенность блоков.'}; }
+    try { page = JSON.parse(module.render_localized(field.value,document.documentElement.lang)); }
+    catch { page = {error:labels.parse}; }
     output();
   }
   tabs.forEach(b => b.onclick = () => { view = b.dataset.view; output(); });
@@ -203,7 +204,7 @@
     module = await instantiate();
     render();
   } catch {
-    page = {error:'Для редактора нужен WebAssembly. Откройте пример через локальный сервер ServaKov.'};
+    page = {error:labels.wasm};
     output();
   }
 })();

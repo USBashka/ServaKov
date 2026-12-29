@@ -7,6 +7,8 @@
 <meta name="description" content="Пишите страницы в Markdown. ServaKov собирает быстрый сайт с компонентами, переводами и API. Запуск без подключения к ИИ.">
 <link rel="alternate" type="text/markdown" href="./index.md">
 <link rel="alternate" hreflang="ru" href="./">
+<link rel="alternate" hreflang="en" href="./en/">
+<link rel="alternate" hreflang="es-AR" href="./es-AR/">
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <link rel="stylesheet" href="./style.css">
 <link rel="stylesheet" href="./_components/playground.css">
@@ -14,6 +16,7 @@
 <script defer src="./_components/frame.js"></script>
 </head>
 <body>
+<script src="./preferences.js"></script>
 <header class="top">
   <div class="wrap bar">
     <a class="brand" href="./"><img src="./favicon.svg" width="36" height="36" alt="">ServaKov</a>
@@ -21,8 +24,18 @@
       <a href="./#how">Как работает</a><a href="./#example">Пример</a><a href="./demo/">Галерея</a><a href="./docs/">Документация</a><a href="./bench/">Скорость</a>
     </nav>
     <div class="actions">
-      <button class="icon" id="theme" aria-label="Тёмная тема" aria-pressed="false" title="Сменить тему"><svg><use href="./icons.svg#moon"/></svg></button>
-      <a class="button dark" href="./downloads/ServaKov-linux-x86_64.tar.gz" download title="Архив для Linux x86-64"><svg><use href="./icons.svg#download"/></svg>Скачать</a>
+      <div class="language">
+        <button aria-expanded="false" aria-label="Язык" aria-controls="lang-list">ru<svg><use href="./icons.svg#chevron"/></svg></button>
+        <div class="popover" id="lang-list" hidden>
+          <a href="./" lang="ru" hreflang="ru">Русский</a>
+          <a href="./en/" lang="en" hreflang="en">English</a>
+          <a href="./es-AR/" lang="es-AR" hreflang="es-AR">Español (Argentina)</a>
+          <a href="./" id="auto-lang">Язык браузера</a>
+          <button id="system-theme" hidden>Системная тема</button>
+        </div>
+      </div>
+      <button class="icon" id="theme" aria-label="Тёмная тема" aria-pressed="false" title="Тёмная тема"><svg><use href="./icons.svg#moon"/></svg></button>
+      <a class="button dark" href="https://github.com/USBashka/ServaKov/releases/latest" aria-label="Скачать" title="Все платформы"><svg><use href="./icons.svg#download"/></svg><span>Скачать</span></a>
       <button class="icon" id="menu" aria-label="Меню" aria-controls="nav" aria-expanded="false"><svg><use href="./icons.svg#menu"/></svg></button>
     </div>
   </div>
@@ -42,7 +55,7 @@
 </section>
 
 <section id="example" class="play">
-<div class="workspace">
+<div class="workspace" data-editor="Редактор index.html.md" data-next="Следующий снимок" data-prev="Предыдущий снимок" data-error="Ошибка" data-parse="Не удалось разобрать пример. Проверьте вложенность блоков." data-wasm="Для редактора нужен WebAssembly. Откройте пример через локальный сервер ServaKov.">
   <div class="source">
     <div class="toolbar">
       <div class="filename"><svg><use href="./icons.svg#file"/></svg>index.html.md</div>
@@ -99,7 +112,7 @@ title: Путешествие в горы
 <p>Откройте <a href="http://127.0.0.1:3000/">localhost:3000</a> и измените <code>mysite/pages/index.html.md</code>. Браузер обновится автоматически.</p>
 
 <div class="ctas"><a class="button purple" href="./downloads/ServaKov-linux-x86_64.tar.gz" download><svg><use href="./icons.svg#download"/></svg>Скачать для Linux</a>
-<a href="./docs/">Документация <svg><use href="./icons.svg#arrow"/></svg></a></div></section>
+<a href="https://github.com/USBashka/ServaKov/releases/latest">Все платформы <svg><use href="./icons.svg#arrow"/></svg></a></div></section>
 
 
 </main>
@@ -109,7 +122,7 @@ title: Путешествие в горы
 <a href="https://github.com/kovalang-org/kova/releases/tag/v0.3.2"><img src="./kova-version.svg" width="93" height="20" alt="Kova 0.3.2"></a>
 <nav aria-label="Ресурсы"><a href="./index.md">Markdown</a><a href="./llms.txt">llms.txt</a><a href="./downloads/SKILL.md" download>SKILL.md</a><a href="./downloads/ServaKov-source.zip" download>Исходники <svg><use href="./icons.svg#download"/></svg></a></nav>
 </footer>
-<div id="toast" role="status" aria-live="polite"></div>
+<div id="toast" role="status" aria-live="polite" data-copy-label="Копировать код" data-success="Скопировано" data-failure="Выделите текст и скопируйте вручную"></div>
 
 
 </body>

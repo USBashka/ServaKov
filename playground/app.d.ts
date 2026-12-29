@@ -10,4 +10,6 @@ export function instantiate(): Promise<Library>;
 /** What the library offers. */
 export interface Library {
     render(source: string): string;
+
+    render_localized(source: string, locale: string): string;
 }

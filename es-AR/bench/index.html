@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rendimiento — ServaKov</title>
+<meta name="description" content="Entrega de documentos y rendimiento de la API en ServaKov, FastAPI y Axum.">
+<link rel="alternate" type="text/markdown" href="../../es-AR/bench/index.md">
+<link rel="alternate" hreflang="ru" href="../../bench/">
+<link rel="alternate" hreflang="en" href="../../en/bench/">
+<link rel="alternate" hreflang="es-AR" href="../../es-AR/bench/">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="stylesheet" href="../../style.css">
+<link rel="stylesheet" href="../../_components/bench.css">
+<script defer src="../../_components/bench.js"></script>
+<script defer src="../../_components/frame.js"></script>
+</head>
+<body>
+<script src="../../preferences.js"></script>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="../../es-AR/"><img src="../../favicon.svg" width="36" height="36" alt="">ServaKov</a>
+    <nav id="nav" aria-label="Navegación principal">
+      <a href="../../es-AR/#how">Cómo funciona</a><a href="../../es-AR/#example">Ejemplo</a><a href="../../demo/es-AR/">Galería</a><a href="../../es-AR/docs/">Documentación</a><a href="../../es-AR/bench/">Rendimiento</a>
+    </nav>
+    <div class="actions">
+      <div class="language">
+        <button aria-expanded="false" aria-label="Idioma" aria-controls="lang-list">es-AR<svg><use href="../../icons.svg#chevron"/></svg></button>
+        <div class="popover" id="lang-list" hidden>
+          <a href="../../bench/" lang="ru" hreflang="ru">Русский</a>
+          <a href="../../en/bench/" lang="en" hreflang="en">English</a>
+          <a href="../../es-AR/bench/" lang="es-AR" hreflang="es-AR">Español (Argentina)</a>
+          <a href="../../bench/" id="auto-lang">Según el navegador</a>
+          <button id="system-theme" hidden>Usar el tema del sistema</button>
+        </div>
+      </div>
+      <button class="icon" id="theme" aria-label="Tema oscuro" aria-pressed="false" title="Tema oscuro"><svg><use href="../../icons.svg#moon"/></svg></button>
+      <a class="button dark" href="https://github.com/USBashka/ServaKov/releases/latest" aria-label="Descargar" title="Todas las plataformas"><svg><use href="../../icons.svg#download"/></svg><span>Descargar</span></a>
+      <button class="icon" id="menu" aria-label="Menú" aria-controls="nav" aria-expanded="false"><svg><use href="../../icons.svg#menu"/></svg></button>
+    </div>
+  </div>
+</header>
+<main class="wrap"><article class="bench"><h1 id="rendimiento">Rendimiento</h1>
+<p>Comparamos cómo entregan páginas ya generadas y gestionan un contador de vistas ServaKov, FastAPI con Uvicorn y Axum en Rust. Los servidores corrieron en la misma máquina y usaron el mismo núcleo. El cliente usó otro núcleo.</p>
+
+<div id="plot" aria-live="polite" data-no-cache="Sin caché" data-read="Lecturas de la API" data-write="Escrituras de la API" data-failure="No se pudieron cargar los resultados." data-rate="Cuantas más solicitudes por segundo, mejor. Cada gráfico tiene su propia escala." data-latency="Tiempo de respuesta en milisegundos. Cuanto menos, mejor. Cada gráfico tiene su propia escala.">
+  <div class="bar-tools" hidden>
+    <div role="group" aria-label="Carga"><button data-mode="c16">16 conexiones</button><button data-mode="c1">1 conexión</button></div>
+    <div role="group" aria-label="Métrica"><button data-key="rps">Solicitudes/s</button><button data-key="p50_us">Mediana</button><button data-key="p95_us">p95</button></div>
+  </div>
+  <p>Cargando resultados…</p><div class="charts"></div>
+</div>
+<h2>Cómo hicimos la prueba</h2>
+<p>Usamos HTTP/1.1 en Linux x86-64 con un AMD EPYC 9V45. Los gráficos muestran la mediana de tres rondas. Cambiamos el orden de los servidores en cada una. Después de un calentamiento de 0,3 segundos, medimos 2 segundos con 16 conexiones persistentes y 1 segundo con una sola conexión.</p>
+<p>ServaKov 0.3.0 guarda documentos en memoria de forma predeterminada. «Sin caché» usa la misma versión con <code>--cache-mb 0</code>. Las demás configuraciones usaron sus mecanismos habituales de entrega de archivos con la caché del sistema operativo ya cargada. FastAPI usó StaticFiles con Uvicorn y Axum usó ServeDir.</p>
+<p>Todas las implementaciones guardan el contador en un archivo con bloqueo, reemplazo atómico y sincronización con el disco. ServaKov 0.3.0 usa un proceso persistente para atender las solicitudes sucesivas. Las consultas a la API no usan la caché de páginas.</p>
+<p><a href="../../results.json">Resultados completos en JSON</a> · <a href="../../downloads/benchmark.zip" download>Descargá el código de la prueba</a></p></article>
+
+
+</main>
+<footer class="wrap foot">
+<a class="brand" href="../../es-AR/"><img src="../../favicon.svg" width="28" height="28" alt="">ServaKov</a>
+<span>Hecho con ServaKov</span>
+<a href="https://github.com/kovalang-org/kova/releases/tag/v0.3.2"><img src="../../kova-version.svg" width="93" height="20" alt="Kova 0.3.2"></a>
+<nav aria-label="Recursos"><a href="../../es-AR/bench/index.md">Markdown</a><a href="../../llms.txt">llms.txt</a><a href="../../downloads/SKILL.md" download>SKILL.md</a><a href="../../downloads/ServaKov-source.zip" download>Código fuente <svg><use href="../../icons.svg#download"/></svg></a></nav>
+</footer>
+<div id="toast" role="status" aria-live="polite" data-copy-label="Copiar código" data-success="Copiado" data-failure="Seleccioná el texto y copialo a mano"></div>
+
+
+</body>
+</html>

@@ -7,6 +7,8 @@
 <meta name="description" content="Сравнение отдачи документов и работы API в ServaKov, FastAPI и Axum.">
 <link rel="alternate" type="text/markdown" href="../bench/index.md">
 <link rel="alternate" hreflang="ru" href="../bench/">
+<link rel="alternate" hreflang="en" href="../en/bench/">
+<link rel="alternate" hreflang="es-AR" href="../es-AR/bench/">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
 <link rel="stylesheet" href="../style.css">
 <link rel="stylesheet" href="../_components/bench.css">
@@ -14,6 +16,7 @@
 <script defer src="../_components/frame.js"></script>
 </head>
 <body>
+<script src="../preferences.js"></script>
 <header class="top">
   <div class="wrap bar">
     <a class="brand" href="../"><img src="../favicon.svg" width="36" height="36" alt="">ServaKov</a>
@@ -21,8 +24,18 @@
       <a href="../#how">Как работает</a><a href="../#example">Пример</a><a href="../demo/">Галерея</a><a href="../docs/">Документация</a><a href="../bench/">Скорость</a>
     </nav>
     <div class="actions">
-      <button class="icon" id="theme" aria-label="Тёмная тема" aria-pressed="false" title="Сменить тему"><svg><use href="../icons.svg#moon"/></svg></button>
-      <a class="button dark" href="../downloads/ServaKov-linux-x86_64.tar.gz" download title="Архив для Linux x86-64"><svg><use href="../icons.svg#download"/></svg>Скачать</a>
+      <div class="language">
+        <button aria-expanded="false" aria-label="Язык" aria-controls="lang-list">ru<svg><use href="../icons.svg#chevron"/></svg></button>
+        <div class="popover" id="lang-list" hidden>
+          <a href="../bench/" lang="ru" hreflang="ru">Русский</a>
+          <a href="../en/bench/" lang="en" hreflang="en">English</a>
+          <a href="../es-AR/bench/" lang="es-AR" hreflang="es-AR">Español (Argentina)</a>
+          <a href="../bench/" id="auto-lang">Язык браузера</a>
+          <button id="system-theme" hidden>Системная тема</button>
+        </div>
+      </div>
+      <button class="icon" id="theme" aria-label="Тёмная тема" aria-pressed="false" title="Тёмная тема"><svg><use href="../icons.svg#moon"/></svg></button>
+      <a class="button dark" href="https://github.com/USBashka/ServaKov/releases/latest" aria-label="Скачать" title="Все платформы"><svg><use href="../icons.svg#download"/></svg><span>Скачать</span></a>
       <button class="icon" id="menu" aria-label="Меню" aria-controls="nav" aria-expanded="false"><svg><use href="../icons.svg#menu"/></svg></button>
     </div>
   </div>
@@ -30,7 +43,13 @@
 <main class="wrap"><article class="bench"><h1 id="производительность">Производительность</h1>
 <p>Сравнили отдачу готовых страниц и работу счётчика на ServaKov, FastAPI с Uvicorn и Axum на Rust. Все серверы отвечали на запросы локально, на одном ядре. Клиенту выделили отдельное ядро.</p>
 
-<div id="plot" aria-live="polite">Загрузка результатов…</div>
+<div id="plot" aria-live="polite" data-no-cache="Без кеша" data-read="Чтение API" data-write="Запись API" data-failure="Не удалось загрузить результаты измерений." data-rate="Больше запросов в секунду — лучше. У каждого графика свой масштаб." data-latency="Время ответа в миллисекундах. Меньше — лучше. У каждого графика свой масштаб.">
+  <div class="bar-tools" hidden>
+    <div role="group" aria-label="Нагрузка"><button data-mode="c16">16 соединений</button><button data-mode="c1">1 соединение</button></div>
+    <div role="group" aria-label="Показатель"><button data-key="rps">Запросы/с</button><button data-key="p50_us">Медиана</button><button data-key="p95_us">p95</button></div>
+  </div>
+  <p>Загрузка результатов…</p><div class="charts"></div>
+</div>
 <h2>Как проводили тест</h2>
 <p>Измеряли HTTP/1.1 на Linux x86-64, AMD EPYC 9V45. В трёх сериях меняли порядок серверов. На графике указана медиана. Замеряли по 2 секунды на 16 постоянных соединениях и по 1 секунде на одном. Прогрев занимал 0,3 секунды.</p>
 <p>В ServaKov 0.3.0 кеш документов в памяти включён по умолчанию. В строке «Без кеша» та же версия с флагом <code>--cache-mb 0</code>. Для остальных конфигураций использовали штатную раздачу файлов с прогретым кешем ОС. FastAPI использует StaticFiles и Uvicorn, Axum — ServeDir.</p>
@@ -45,7 +64,7 @@
 <a href="https://github.com/kovalang-org/kova/releases/tag/v0.3.2"><img src="../kova-version.svg" width="93" height="20" alt="Kova 0.3.2"></a>
 <nav aria-label="Ресурсы"><a href="../bench/index.md">Markdown</a><a href="../llms.txt">llms.txt</a><a href="../downloads/SKILL.md" download>SKILL.md</a><a href="../downloads/ServaKov-source.zip" download>Исходники <svg><use href="../icons.svg#download"/></svg></a></nav>
 </footer>
-<div id="toast" role="status" aria-live="polite"></div>
+<div id="toast" role="status" aria-live="polite" data-copy-label="Копировать код" data-success="Скопировано" data-failure="Выделите текст и скопируйте вручную"></div>
 
 
 </body>

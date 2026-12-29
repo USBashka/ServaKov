@@ -17,6 +17,14 @@
   -webkit-font-smoothing: antialiased;
   scroll-behavior: smooth;
 }
+:root[data-theme=dark] {
+  --ink: #edf4f1;
+  --green: #84d9bb;
+  --edge: #344440;
+  --paper: #101918;
+  --muted: #afbfbb;
+  color-scheme: dark;
+}
 * { box-sizing: border-box }
 body, h1, h2, p { margin: 0 }
 body > main, .masthead, footer { width: var(--width); margin-inline: auto }

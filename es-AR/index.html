@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ServaKov — Framework web con agentes en Kova</title>
+<meta name="description" content="Escribí en Markdown. ServaKov genera un sitio rápido con componentes, traducciones y una API. Una vez publicado, funciona sin IA.">
+<link rel="alternate" type="text/markdown" href="../es-AR/index.md">
+<link rel="alternate" hreflang="ru" href="../">
+<link rel="alternate" hreflang="en" href="../en/">
+<link rel="alternate" hreflang="es-AR" href="../es-AR/">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../_components/playground.css">
+<script defer src="../_components/playground.js"></script>
+<script defer src="../_components/frame.js"></script>
+</head>
+<body>
+<script src="../preferences.js"></script>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="../es-AR/"><img src="../favicon.svg" width="36" height="36" alt="">ServaKov</a>
+    <nav id="nav" aria-label="Navegación principal">
+      <a href="../es-AR/#how">Cómo funciona</a><a href="../es-AR/#example">Ejemplo</a><a href="../demo/es-AR/">Galería</a><a href="../es-AR/docs/">Documentación</a><a href="../es-AR/bench/">Rendimiento</a>
+    </nav>
+    <div class="actions">
+      <div class="language">
+        <button aria-expanded="false" aria-label="Idioma" aria-controls="lang-list">es-AR<svg><use href="../icons.svg#chevron"/></svg></button>
+        <div class="popover" id="lang-list" hidden>
+          <a href="../" lang="ru" hreflang="ru">Русский</a>
+          <a href="../en/" lang="en" hreflang="en">English</a>
+          <a href="../es-AR/" lang="es-AR" hreflang="es-AR">Español (Argentina)</a>
+          <a href="../" id="auto-lang">Según el navegador</a>
+          <button id="system-theme" hidden>Usar el tema del sistema</button>
+        </div>
+      </div>
+      <button class="icon" id="theme" aria-label="Tema oscuro" aria-pressed="false" title="Tema oscuro"><svg><use href="../icons.svg#moon"/></svg></button>
+      <a class="button dark" href="https://github.com/USBashka/ServaKov/releases/latest" aria-label="Descargar" title="Todas las plataformas"><svg><use href="../icons.svg#download"/></svg><span>Descargar</span></a>
+      <button class="icon" id="menu" aria-label="Menú" aria-controls="nav" aria-expanded="false"><svg><use href="../icons.svg#menu"/></svg></button>
+    </div>
+  </div>
+</header>
+<main class="wrap"><section class="hero">
+<div class="intro">
+  <a class="badge" href="../es-AR/bench/"><span>v0.3.1</span>Caché en memoria y una API rápida<svg><use href="../icons.svg#chevron"/></svg></a>
+  <h1 id="de-markdown-a-tu-sitio-web">De Markdown a tu sitio web</h1>
+<p>Un framework web con agentes hecho en <strong>Kova</strong>. Vos escribís el texto y un agente de IA crea los componentes y la API. Tu sitio funciona por su cuenta.</p>
+
+  <div class="ctas">
+    <a href="#start" class="button purple">Inicio rápido <svg><use href="../icons.svg#arrow"/></svg></a>
+    <button class="cmd" type="button" data-copy="servakov init mysite" aria-label="Copiar comando servakov init mysite"><span>$</span> servakov init mysite <svg><use href="../icons.svg#copy"/></svg></button>
+  </div>
+</div>
+<div class="art"><img src="../stack.svg" alt="Capas de una página de ServaKov, desde el Markdown y los componentes hasta el sitio terminado" width="620" height="520"></div>
+</section>
+
+<section id="example" class="play">
+<div class="workspace" data-editor="Editar index.html.md" data-next="Foto siguiente" data-prev="Foto anterior" data-error="Error" data-parse="No se pudo interpretar el ejemplo. Revisá cómo están anidados los bloques." data-wasm="El editor necesita WebAssembly. Abrí el ejemplo con el servidor local de ServaKov.">
+  <div class="source">
+    <div class="toolbar">
+      <div class="filename"><svg><use href="../icons.svg#file"/></svg>index.html.md</div>
+      <div class="tools">
+        <button class="icon" id="reset" title="Restaurar ejemplo" aria-label="Restaurar ejemplo"><svg><use href="../icons.svg#reset"/></svg></button>
+        <button class="icon" id="copy" aria-label="Copiar el original" title="Copiar el original"><svg><use href="../icons.svg#copy"/></svg></button>
+      </div>
+    </div>
+    <div class="editor"><h2 id="probalo-en-tu-navegador">Probalo en tu navegador</h2>
+<pre><code class="language-markdown">---
+title: Viaje a la montaña
+---
+# Viaje a la montaña
+
+Tres días junto a los **lagos alpinos**.
+{gallery}
+// Armá un carrusel con flechas
+![Lago de montaña](/lake.webp)
+![En el paso de montaña](/pass.webp)
+![Valle tranquilo](/valley.webp)
+{/gallery}
+</code></pre>
+</div>
+  </div>
+  <div class="result">
+    <div class="toolbar">
+      <div class="tabs" role="group" aria-label="Formato de salida">
+        <button data-view="preview" aria-pressed="true"><svg><use href="../icons.svg#eye"/></svg>Vista previa</button>
+        <button data-view="html" aria-pressed="false">HTML</button>
+        <button data-view="md" aria-pressed="false">Markdown</button>
+      </div>
+      <span class="live" role="status">Cargando</span>
+    </div>
+    <div class="output" aria-label="Resultado"></div>
+  </div>
+</div>
+<div class="hint"><span>Modificá el ejemplo y mirá el resultado. El código se ejecuta en tu navegador.</span><a href="../es-AR/docs/#componentes-y-traducciones">Cómo conectar un agente <svg><use href="../icons.svg#arrow"/></svg></a></div>
+</section>
+
+<section class="steps" id="how"><h2 id="cómo-funciona">Cómo funciona</h2>
+<h3 id="escribí-una-página">Escribí una página</h3>
+<p>Guardá el texto en <code>pages/index.html.md</code>. Agregá un título, enlaces y una lista. La plantilla general y los estilos se aplican a todas las páginas.</p>
+<h3 id="conectá-un-agente">Conectá un agente</h3>
+<p>Describí el componente que necesitás en una línea que empiece con <code>//</code>. El agente externo lee el SKILL y escribe el código en <code>generated/</code>. Tu texto original queda intacto.</p>
+<h3 id="publicá-tu-sitio">Publicá tu sitio</h3>
+<p>Subí <code>dist/public/</code> a un hosting estático o ejecutá ServaKov con la API. El sitio funciona sin modelo, claves ni conexión a un proveedor de IA.</p>
+</section>
+
+<section class="start" id="start"><h2 id="inicio-rápido">Inicio rápido</h2>
+<p>Descargá ServaKov para tu sistema. Descomprimí el archivo y ejecutá estos comandos desde esa carpeta.</p>
+<pre><code class="language-bash">./servakov init mysite
+./servakov dev mysite
+</code></pre>
+<p>Abrí <a href="http://127.0.0.1:3000/">localhost:3000</a> y editá <code>mysite/pages/index.html.md</code>. El navegador se actualiza automáticamente.</p>
+
+<div class="ctas"><a class="button purple" href="../downloads/ServaKov-linux-x86_64.tar.gz" download><svg><use href="../icons.svg#download"/></svg>Descargar para Linux</a>
+<a href="https://github.com/USBashka/ServaKov/releases/latest">Todas las plataformas <svg><use href="../icons.svg#arrow"/></svg></a></div></section>
+
+
+</main>
+<footer class="wrap foot">
+<a class="brand" href="../es-AR/"><img src="../favicon.svg" width="28" height="28" alt="">ServaKov</a>
+<span>Hecho con ServaKov</span>
+<a href="https://github.com/kovalang-org/kova/releases/tag/v0.3.2"><img src="../kova-version.svg" width="93" height="20" alt="Kova 0.3.2"></a>
+<nav aria-label="Recursos"><a href="../es-AR/index.md">Markdown</a><a href="../llms.txt">llms.txt</a><a href="../downloads/SKILL.md" download>SKILL.md</a><a href="../downloads/ServaKov-source.zip" download>Código fuente <svg><use href="../icons.svg#download"/></svg></a></nav>
+</footer>
+<div id="toast" role="status" aria-live="polite" data-copy-label="Copiar código" data-success="Copiado" data-failure="Seleccioná el texto y copialo a mano"></div>
+
+
+</body>
+</html>

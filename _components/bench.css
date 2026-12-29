@@ -14,3 +14,4 @@
 .charts section div:first-of-type em{background:var(--violet)}
 .charts section div:first-of-type{font-weight:750;color:var(--violet)}
 @media(max-width:820px){.charts{grid-template-columns:1fr}.charts section{padding:18px}.charts section div{grid-template-columns:95px 1fr 50px;gap:8px;font-size:.8rem}.bar-tools div{gap:4px}.bar-tools button{padding:8px}}
+@media(max-width:380px){.bar-tools button{font-size:.77rem;padding:8px 6px}}

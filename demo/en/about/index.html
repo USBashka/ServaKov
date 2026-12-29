@@ -4,17 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>About · Prostor</title>
-<meta name="description" content="How we built a bilingual photo album with ServaKov">
+<meta name="description" content="How we built a trilingual photo album with ServaKov">
 <link rel="alternate" type="text/markdown" href="../../en/about/index.md">
 <link rel="alternate" hreflang="ru" href="../../about/">
 <link rel="alternate" hreflang="en" href="../../en/about/">
+<link rel="alternate" hreflang="es-AR" href="../../es-AR/about/">
 <link rel="stylesheet" href="../../style.css">
 <link rel="stylesheet" href="../../_components/navigation.css">
 <script defer src="../../_components/navigation.js"></script>
 </head>
 <body>
+<script src="../../preferences.js"></script>
 <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
   <symbol id="heart" viewBox="0 0 24 24"><path d="M20.8 4.9a5.5 5.5 0 0 0-7.8 0L12 6l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.3a5.5 5.5 0 0 0 0-7.8Z"/></symbol>
+  <symbol id="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></symbol>
+  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
   <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5C6.5 7 6.5 17 12 21.5 17.5 17 17.5 7 12 2.5Z"/></symbol>
   <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
@@ -55,8 +59,12 @@
       <div class="popover" id="lang-list" hidden>
         <a href="../../about/" lang="ru" hreflang="ru">Русский</a>
         <a href="../../en/about/" lang="en" hreflang="en">English</a>
+        <a href="../../es-AR/about/" lang="es-AR" hreflang="es-AR">Español (Argentina)</a>
+        <a href="../../about/" id="auto-lang">Browser language</a>
+        <button id="system-theme" hidden>Use system theme</button>
       </div>
     </div>
+    <button id="theme" aria-pressed="false" title="Dark theme" aria-label="Dark theme"><svg class="icon"><use href="#moon"/></svg></button>
     <button class="menu-button" aria-label="Menu" aria-expanded="false" aria-controls="links">
       <svg class="icon"><use href="#menu"/></svg>
     </button>
@@ -69,10 +77,10 @@
 <h1 id="about-the-project">About the project</h1>
 <p><strong>Prostor</strong> is a small atlas of natural landscapes. Open a photo in the full-screen viewer, explore with the arrow keys and save the places you love using the heart button.</p>
 <p><img src="../../img/10.webp" alt="Soft light over the valley" /></p>
-<h2 id="one-story-in-two-languages">One story in two languages</h2>
-<p>We write in Russian using plain Markdown files. An external agent prepared the English translations, design and gallery code in a separate directory. ServaKov builds both versions and exports <a href="../../en/index.md">clean Markdown</a> for reading without the interface.</p>
+<h2 id="one-story-in-three-languages">One story in three languages</h2>
+<p>We write in Russian using plain Markdown files. An external agent prepared translations into English and Argentine Spanish, design and gallery code in a separate directory. ServaKov builds all three versions and exports <a href="../../en/index.md">clean Markdown</a> for reading without the interface.</p>
 <h2 id="what-the-gallery-remembers">What the gallery remembers</h2>
-<p>Favorites stay in this browser and are shared between the two languages. Each time you open a photo, the server updates a shared view counter without user accounts. Photography from <a href="https://unsplash.com/license">Unsplash</a>, set in Manrope.</p>
+<p>Favorites stay in this browser and are shared across all three languages. When the API is enabled, opening a photo updates a shared view counter without user accounts. Photography from <a href="https://unsplash.com/license">Unsplash</a>, set in Manrope.</p>
 <p><a href="../../en/#gallery">Back to the gallery →</a></p>
 
 </article>
@@ -82,7 +90,7 @@
 <span>Prostor · Built with ServaKov</span>
 <a href="../../en/about/index.md">Markdown</a>
 <a href="../../llms.txt">llms.txt</a>
-<a href="../../../">ServaKov</a></footer>
+<a href="../../../en/">ServaKov</a></footer>
 
 </body>
 </html>

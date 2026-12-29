@@ -1,5 +1,11 @@
 # ServaKov
 
 - [Производительность — ServaKov (ru)](./bench/index.md) — Сравнение отдачи документов и работы API в ServaKov, FastAPI и Axum.
+- [Performance — ServaKov (en)](./en/bench/index.md) — Serving documents and handling API requests in ServaKov, FastAPI and Axum.
+- [Rendimiento — ServaKov (es-AR)](./es-AR/bench/index.md) — Entrega de documentos y rendimiento de la API en ServaKov, FastAPI y Axum.
 - [Документация — ServaKov (ru)](./docs/index.md) — Установка CLI, исходники .html.md, шаблоны, внешние агенты, переводы, API и кеш.
+- [Documentation — ServaKov (en)](./en/docs/index.md) — Installing the CLI, writing .html.md pages, using templates, external agents, translations, the API and caching.
+- [Documentación — ServaKov (es-AR)](./es-AR/docs/index.md) — Instalación de la CLI, páginas .html.md, plantillas, agentes externos, traducciones, API y caché.
 - [ServaKov — агентный веб-фреймворк на Kova (ru)](./index.md) — Пишите страницы в Markdown. ServaKov собирает быстрый сайт с компонентами, переводами и API. Запуск без подключения к ИИ.
+- [ServaKov — An agentic web framework built with Kova (en)](./en/index.md) — Write pages in Markdown. ServaKov builds a fast site with components, translations and an API. It runs without AI.
+- [ServaKov — Framework web con agentes en Kova (es-AR)](./es-AR/index.md) — Escribí en Markdown. ServaKov genera un sitio rápido con componentes, traducciones y una API. Una vez publicado, funciona sin IA.

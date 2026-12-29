@@ -1,24 +1,18 @@
 (() => {
-  const language = document.querySelector('.language button');
   const menu = document.querySelector('.menu-button');
-  const choices = document.querySelector('#lang-list');
   const links = document.querySelector('#links');
-  function toggle(target) {
-    language.setAttribute('aria-expanded', target === language);
-    choices.hidden = target !== language;
-    menu.setAttribute('aria-expanded', target === menu);
-    links.classList.toggle('open', target === menu);
+  function toggle(open) {
+    menu.setAttribute('aria-expanded', String(open));
+    links.classList.toggle('open', open);
   }
   document.addEventListener('click', event => {
-    const opener = event.target.closest('.menu-button, .language button');
-    toggle(opener?.getAttribute('aria-expanded') === 'false' ? opener : null);
+    toggle(menu.contains(event.target) && menu.getAttribute('aria-expanded') === 'false');
   });
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape') toggle(null);
+    if (event.key === 'Escape') toggle(false);
   });
   function mark() {
-    document.querySelectorAll('#links a, .saved-link, .language a').forEach(a => {
-      if (a.hreflang) a.hash = location.hash;
+    document.querySelectorAll('#links a, .saved-link').forEach(a => {
       if (a.pathname === location.pathname && a.hash === location.hash) {
         a.setAttribute('aria-current', 'page');
       } else {

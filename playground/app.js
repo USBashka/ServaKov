@@ -11,6 +11,11 @@ export async function instantiate() {
             $check_type(source, "source", "string");
             return $.run(() => $.read_text($.wasm.kovaCall_render($.text(source))));
         },
+        render_localized(source, locale) {
+            $check_type(source, "source", "string");
+            $check_type(locale, "locale", "string");
+            return $.run(() => $.read_text($.wasm.kovaCall_render_localized($.text(source), $.text(locale))));
+        },
     };
 }
 
