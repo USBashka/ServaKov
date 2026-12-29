@@ -52,7 +52,7 @@ def prepare(folder, fixture, size):
             skip.append("server")
         shutil.copytree(ROOT / "demo", folder, ignore=shutil.ignore_patterns(*skip))
         # Change only a translation so its stamped source remains valid.
-        return folder / "generated/en/about/index.html.md", 4, int(fixture == "demo")
+        return folder / "generated/en/about/index.html.md", size, int(fixture == "demo")
     pages = folder / "pages"
     pages.mkdir(parents=True)
     (pages / "template.html.md").write_text(
@@ -127,8 +127,12 @@ def main():
     work.mkdir(exist_ok=True)
     report = {"version": version, "unit": "ms", "runs": args.runs, "samples": {}}
     print(version, "median ms (clean, cached, one edit)", flush=True)
+    demo = ROOT / "demo"
+    languages = json.loads((demo / "servakov.json").read_text())["languages"]
+    pages = sum(p.name != "template.html.md" for p in (demo / "pages").rglob("*.html.md"))
     for fixture in args.only or fixtures:
-        count = {"demo": 4, "demo-static": 4, "article": 1}.get(fixture, args.pages)
+        count = pages * (1 + len(languages)) if fixture.startswith("demo") else (
+            1 if fixture == "article" else args.pages)
         samples = benchmark(binary, fixture, count, args.runs, work)
         label = f"{fixture}-{count}"
         report["samples"][label] = samples

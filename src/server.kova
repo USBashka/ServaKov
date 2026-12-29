@@ -207,9 +207,9 @@ fn api(req: mut http::Request, app: App, io: std::Io) http::Response!std::IoErro
     let result: String!std::IoError
     let pool: ?WorkerPool = app.pool(name)
     if pool != null {
-        result = pool.dispatch("${binary}.worker", state, own wire, io)
+        result = pool.dispatch("${binary}.worker${executable_suffix()}", state, own wire, io)
     } else {
-        result = legacy_handler(binary, state, own wire, io)
+        result = legacy_handler("${binary}${executable_suffix()}", state, own wire, io)
     }
     if result.error == std::IoError.NotFound {
         return http::Response.text(404, "Not found")

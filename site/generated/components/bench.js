@@ -1,18 +1,19 @@
 (async () => {
   const panel = document.querySelector('#plot');
-  const stacks = {ServaKov:'ServaKov 0.3', NoCache:'Без кеша', '0.2.0':'ServaKov 0.2',FastAPI:'FastAPI', Axum:'Rust · Axum'};
-  const titles = {html:'HTML',md:'Markdown',read:'Чтение API',write:'Запись API'};
+  const labels = panel.dataset;
+  const stacks = {ServaKov:'ServaKov 0.3', NoCache:labels.noCache, '0.2.0':'ServaKov 0.2',FastAPI:'FastAPI', Axum:'Rust · Axum'};
+  const titles = {html:'HTML',md:'Markdown',read:labels.read,write:labels.write};
   const average = arr => arr.sort((a,b)=>a-b)[Math.floor(arr.length/2)];
-  const value = (n,decimals=0)=>n.toLocaleString('ru-RU',{minimumFractionDigits:decimals,maximumFractionDigits:decimals});
+  const value = (n,decimals=0)=>n.toLocaleString(document.documentElement.lang,{minimumFractionDigits:decimals,maximumFractionDigits:decimals});
   let data;
   try {
     const response = await fetch(new URL('../results.json', document.currentScript.src));
     data = await response.json();
   } catch {
-    panel.textContent = 'Не удалось загрузить результаты измерений.';
+    panel.textContent = labels.failure;
     return;
   }
-  panel.innerHTML = '<div class="bar-tools"><div role="group" aria-label="Нагрузка"><button data-mode="c16">16 соединений</button><button data-mode="c1">1 соединение</button></div><div role="group" aria-label="Показатель"><button data-key="rps">Запросы/с</button><button data-key="p50_us">Медиана</button><button data-key="p95_us">p95</button></div></div><p></p><div class="charts"></div>';
+  panel.querySelector('.bar-tools').hidden = false;
   let mode='c16', key='rps';
   const buttons = panel.querySelectorAll('button');
   function show() {
@@ -20,7 +21,7 @@
     for (const button of buttons) {
       button.setAttribute('aria-pressed',String(button.dataset.mode===mode || button.dataset.key===key));
     }
-    panel.querySelector('p').textContent = (rate?'Больше запросов в секунду — лучше.':'Время ответа в миллисекундах. Меньше — лучше.')+' У каждого графика свой масштаб.';
+    panel.querySelector('p').textContent = rate ? labels.rate : labels.latency;
     const plots = panel.querySelector('.charts');
     plots.replaceChildren();
     for (const [id,label] of Object.entries(titles)) {

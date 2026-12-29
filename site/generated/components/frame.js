@@ -1,17 +1,7 @@
 (() => {
   const $ = sel => document.querySelector(sel);
   const icons = new URL('../icons.svg', document.currentScript.src).pathname;
-  const theme = $('#theme'), menu = $('#menu'), nav = $('#nav'), toast = $('#toast');
-  const apply = dark => {
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    theme.setAttribute('aria-pressed',String(dark));
-    theme.querySelector('use').setAttribute('href',icons+'#'+(dark?'sun':'moon'));
-  };
-  try { apply(localStorage.getItem('servakov.theme') === 'dark'); } catch { apply(false); }
-  theme.onclick = () => {
-    apply(document.documentElement.dataset.theme !== 'dark');
-    try { localStorage.setItem('servakov.theme',document.documentElement.dataset.theme); } catch {}
-  };
+  const menu = $('#menu'), nav = $('#nav'), toast = $('#toast');
   function toggle(open) {
     menu.setAttribute('aria-expanded',String(open));
     nav.classList.toggle('open',open);
@@ -27,7 +17,7 @@
   document.querySelectorAll('article pre,.start pre').forEach(pre => {
     const button = document.createElement('button');
     button.className = 'icon';
-    button.setAttribute('aria-label','Копировать код');
+    button.setAttribute('aria-label',toast.dataset.copyLabel);
     button.dataset.copy = pre.innerText.trim();
     button.innerHTML = '<svg><use href="'+icons+'#copy"/></svg>';
     pre.append(button);
@@ -57,7 +47,7 @@
       setTimeout(()=>use.setAttribute('href',icons+'#copy'),1600);
     }
     clearTimeout(timer);
-    toast.textContent = ok ? 'Скопировано' : 'Выделите текст и скопируйте вручную';
+    toast.textContent = ok ? toast.dataset.success : toast.dataset.failure;
     toast.classList.add('show');
     timer = setTimeout(()=>toast.classList.remove('show'),2000);
   });

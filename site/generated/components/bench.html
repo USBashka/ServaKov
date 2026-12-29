@@ -1,7 +1,13 @@
 <article class="bench">{{content}}
-<div id="plot" aria-live="polite">Загрузка результатов…</div>
-<h2>Как проводили тест</h2>
-<p>Измеряли HTTP/1.1 на Linux x86-64, AMD EPYC 9V45. В трёх сериях меняли порядок серверов. На графике указана медиана. Замеряли по 2 секунды на 16 постоянных соединениях и по 1 секунде на одном. Прогрев занимал 0,3 секунды.</p>
-<p>В ServaKov 0.3.0 кеш документов в памяти включён по умолчанию. В строке «Без кеша» та же версия с флагом <code>--cache-mb 0</code>. Для остальных конфигураций использовали штатную раздачу файлов с прогретым кешем ОС. FastAPI использует StaticFiles и Uvicorn, Axum — ServeDir.</p>
-<p>Счётчик хранится в одном файле. Все реализации используют блокировку, атомарную замену и синхронизацию с диском. В версии 0.3.0 один постоянный процесс обрабатывает запросы вместо запуска программы на каждый вызов. Для запросов API кеш страниц не применяется.</p>
-<p><a href="/results.json">Все результаты в JSON</a> · <a href="/downloads/benchmark.zip" download>Скачать код теста</a></p></article>
+<div id="plot" aria-live="polite" data-no-cache="{{meta.no_cache}}" data-read="{{meta.read}}" data-write="{{meta.write}}" data-failure="{{meta.fetch_error}}" data-rate="{{meta.throughput}}" data-latency="{{meta.latency}}">
+  <div class="bar-tools" hidden>
+    <div role="group" aria-label="{{meta.load}}"><button data-mode="c16">{{meta.many}}</button><button data-mode="c1">{{meta.one}}</button></div>
+    <div role="group" aria-label="{{meta.metric}}"><button data-key="rps">{{meta.rate}}</button><button data-key="p50_us">{{meta.median}}</button><button data-key="p95_us">p95</button></div>
+  </div>
+  <p>{{meta.plot}}</p><div class="charts"></div>
+</div>
+<h2>{{meta.method}}</h2>
+<p>{{meta.hardware}}</p>
+<p>{{meta.cache}} <code>--cache-mb 0</code>. {{meta.servers}}</p>
+<p>{{meta.counter}}</p>
+<p><a href="/results.json">{{meta.results}}</a> · <a href="/downloads/benchmark.zip" download>{{meta.test_code}}</a></p></article>

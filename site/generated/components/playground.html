@@ -1,26 +1,26 @@
 <section id="example" class="play">
-<div class="workspace">
+<div class="workspace" data-editor="{{meta.editor}}" data-next="{{meta.next}}" data-prev="{{meta.prev}}" data-error="{{meta.error}}" data-parse="{{meta.parse_error}}" data-wasm="{{meta.wasm_error}}">
   <div class="source">
     <div class="toolbar">
       <div class="filename"><svg><use href="/icons.svg#file"/></svg>index.html.md</div>
       <div class="tools">
-        <button class="icon" id="reset" title="Восстановить пример" aria-label="Восстановить пример"><svg><use href="/icons.svg#reset"/></svg></button>
-        <button class="icon" id="copy" aria-label="Копировать исходник" title="Копировать исходник"><svg><use href="/icons.svg#copy"/></svg></button>
+        <button class="icon" id="reset" title="{{meta.reset}}" aria-label="{{meta.reset}}"><svg><use href="/icons.svg#reset"/></svg></button>
+        <button class="icon" id="copy" aria-label="{{meta.copy_source}}" title="{{meta.copy_source}}"><svg><use href="/icons.svg#copy"/></svg></button>
       </div>
     </div>
     <div class="editor">{{content}}</div>
   </div>
   <div class="result">
     <div class="toolbar">
-      <div class="tabs" role="group" aria-label="Формат результата">
-        <button data-view="preview" aria-pressed="true"><svg><use href="/icons.svg#eye"/></svg>Предпросмотр</button>
+      <div class="tabs" role="group" aria-label="{{meta.format}}">
+        <button data-view="preview" aria-pressed="true"><svg><use href="/icons.svg#eye"/></svg>{{meta.preview}}</button>
         <button data-view="html" aria-pressed="false">HTML</button>
         <button data-view="md" aria-pressed="false">Markdown</button>
       </div>
-      <span class="live" role="status">Загрузка</span>
+      <span class="live" role="status">{{meta.loading}}</span>
     </div>
-    <div class="output" aria-label="Результат"></div>
+    <div class="output" aria-label="{{meta.output}}"></div>
   </div>
 </div>
-<div class="hint"><span>Измените пример и посмотрите результат. Код выполняется в вашем браузере.</span><a href="/docs/#компоненты-и-переводы">Как подключить агента <svg><use href="/icons.svg#arrow"/></svg></a></div>
+<div class="hint"><span>{{meta.hint}}</span><a href="{{home}}docs/#{{meta.anchor}}">{{meta.agent}} <svg><use href="/icons.svg#arrow"/></svg></a></div>
 </section>

@@ -9,6 +9,14 @@ import std::stderr
 
 const MAX_FILE: usize = 64 * 1024 * 1024
 
+// std::path recognizes drive roots only when built for Windows.
+fn executable_suffix() String {
+    if path::is_absolute("C:/") {
+        return ".exe"
+    }
+    return ""
+}
+
 fn invalid(message: String, io: std::Io) std::IoError {
     stderr::print("ServaKov: ${message}\n", io)
     return std::IoError.Corrupt

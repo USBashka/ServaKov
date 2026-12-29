@@ -2,7 +2,7 @@ PREFIX ?= $(HOME)/.local
 CLI := kova-out/release/servakov
 SITE ?= demo
 
-.PHONY: all cli build dev serve install skill test browser verify bench playground website pages
+.PHONY: all cli build dev serve install skill test browser verify bench playground website pages release
 
 all: build
 
@@ -54,3 +54,6 @@ website: cli playground
 
 pages: website
 	python3 tools/pages.py
+
+release: pages
+	python3 tools/releases.py

@@ -86,7 +86,7 @@ def demo(folder):
     shutil.copytree(ROOT / "demo", folder, ignore=shutil.ignore_patterns("dist", ".servakov", "kova-out"))
     before = fingerprint(folder / "pages"), fingerprint(folder / "generated")
     assert "api 1 built" in cli("build", folder, "--strict")
-    assert "pages 0 built, 4 cached   api 0 built, 1 cached" in cli("build", folder, "--strict")
+    assert "pages 0 built, 6 cached   api 0 built, 1 cached" in cli("build", folder, "--strict")
     assert before == (fingerprint(folder / "pages"), fingerprint(folder / "generated"))
     return folder / "dist"
 
@@ -244,10 +244,11 @@ fn main(io: std::Io) !std::IoError { try stdout::print("42", io) }
         shutil.copytree(ROOT / "demo", root, ignore=shutil.ignore_patterns("dist", ".servakov"))
         before = fingerprint(root / "pages"), fingerprint(root / "generated")
         self.assertIn("--static", cli("build", root, isolated=True, succeeds=False))
-        self.assertIn("4 built", cli("build", root, "--static", "--strict", isolated=True))
+        self.assertIn("6 built", cli("build", root, "--static", "--strict", isolated=True))
         self.assertFalse((root / "dist/api/views.worker").exists())
         self.assertIn("Moraine Lake", (root / "dist/public/en/index.html").read_text())
         self.assertIn("Галерея", (root / "dist/public/index.md").read_text())
+        self.assertIn("Lago Moraine", (root / "dist/public/es-AR/index.md").read_text())
         self.assertEqual(before, (fingerprint(root / "pages"), fingerprint(root / "generated")))
         with server(root) as port:
             self.assertEqual(request(port, "/api/views?id=16")[0], 404)

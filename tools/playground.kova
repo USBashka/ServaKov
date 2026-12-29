@@ -17,6 +17,10 @@ fn (result: Example).encoded() String {
 }
 
 export js fn render(source: String) String {
+    return render_localized(source, "ru")
+}
+
+export js fn render_localized(source: String, locale: String) String {
     let doc: Document!MarkupError = Document.read(source)
     if doc.error != null {
         return Example{ cause: doc.error.message.clone(), .. }.encoded()
@@ -44,6 +48,12 @@ export js fn render(source: String) String {
     }
     let md: String = doc.clean()
     let title: String = document_title(vars, md, "index")
-    let head: String = document_head("ru", title, fields.get("description") ?? "")
+    let lang: String
+    match locale {
+        "en" => lang = "en"
+        "es-AR" => lang = "es-AR"
+        _ => lang = "ru"
+    }
+    let head: String = document_head(lang, title, fields.get("description") ?? "")
     return Example{ html: html_document(head, body), body: body, md: md, .. }.encoded()
 }

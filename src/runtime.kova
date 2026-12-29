@@ -32,8 +32,9 @@ fn (budget: Budget).load(dist: String, io: std::Io) Runtime!std::IoError {
     var runtime = Runtime{ revision: digest("${time::now(io)}"), .. }
     if budget.workers > 0 {
         let cpu = io.cpu()
+        let suffix = ".worker${executable_suffix()}"
         for file in try files_under("${dist}/api", io) {
-            let name: String = file.trim_suffix(".worker")
+            let name: String = file.trim_suffix(suffix)
             if name.len() < file.len() && name_ok(name) {
                 runtime.pools->put(name.clone(), try WorkerPool.open(budget.workers, cpu))
             }

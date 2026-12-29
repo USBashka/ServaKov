@@ -61,7 +61,7 @@ fn (out: Output).publish(root: String, io: std::Io) !std::IoError {
         }
     }
     for entry in out.files.entries() {
-        if entry.key.starts_with("api/") {
+        if entry.key.starts_with("api/") && executable_suffix() == "" {
             try fs::chmod("${root}/dist/${entry.key}", 0o755, io)
         }
     }
@@ -114,9 +114,10 @@ fn (p: Project).handlers(out: mut Output, force: bool, io: std::Io) !std::IoErro
         if version.len() == 0 {
             version = try compiler(["version"], io)
         }
+        let suffix: String = executable_suffix()
         let hash: String = digest("release ${version}:${file}:${source}")
         let folder = "${p.root}/.servakov/bin/${hash}"
-        let binary = "${folder}/out/${name}"
+        let binary = "${folder}/out/${name}${suffix}"
         if force || try fs::stat(binary, io) == null {
             try write_file("${folder}/${file}", source, io)
             try compiler(["check", "${folder}/${file}"], io)
@@ -131,7 +132,7 @@ fn (p: Project).handlers(out: mut Output, force: bool, io: std::Io) !std::IoErro
         } else {
             out.reused += 1
         }
-        try out->add("api/${executable}", try read_file(binary, io), io)
+        try out->add("api/${executable}${suffix}", try read_file(binary, io), io)
     }
 }
 

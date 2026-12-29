@@ -6,6 +6,20 @@
 
 [Сайт ServaKov](https://usbashka.github.io/ServaKov/) · [Редактор](https://usbashka.github.io/ServaKov/#example) · [Демогалерея](https://usbashka.github.io/ServaKov/demo/) · [Документация](https://usbashka.github.io/ServaKov/docs/)
 
+## [Скачать ServaKov](https://github.com/USBashka/ServaKov/releases/latest)
+
+В каждом нативном архиве есть CLI, SKILL для внешнего агента и готовая фотогалерея с обработчиком просмотров. Распакуйте архив и выполните `./servakov serve ./dist`. В Windows используйте PowerShell и команду `.\servakov.exe serve .\dist`. Откройте [localhost:3000](http://127.0.0.1:3000/).
+
+| Система | x86-64 | ARM64 |
+| --- | --- | --- |
+| Linux | [tar.gz](https://github.com/USBashka/ServaKov/releases/latest/download/ServaKov-linux-x86_64.tar.gz) | [tar.gz](https://github.com/USBashka/ServaKov/releases/latest/download/ServaKov-linux-arm64.tar.gz) |
+| macOS 15+ | — | [Apple Silicon](https://github.com/USBashka/ServaKov/releases/latest/download/ServaKov-macos-arm64.tar.gz) |
+| Windows 11+ | [ZIP](https://github.com/USBashka/ServaKov/releases/latest/download/ServaKov-windows-x86_64.zip) | [ZIP](https://github.com/USBashka/ServaKov/releases/latest/download/ServaKov-windows-arm64.zip) |
+
+Kova 0.3.2 также поддерживает Windows Server 2025+ на x86-64. Сборки Windows поставляются без цифровой подписи, сборка macOS без нотариального заверения Apple. Версия компилятора не поддерживает выпуск бинарников для Intel Mac.
+
+Для браузера скачайте [библиотеку WebAssembly](https://github.com/USBashka/ServaKov/releases/latest/download/ServaKov-browser-wasm.zip) с [примером использования](tools/wasm.md). [Статический сайт с галереей](https://github.com/USBashka/ServaKov/releases/latest/download/ServaKov-site.zip) готов к публикации на HTTP-сервере. В релизе есть контрольные суммы `SHA256SUMS`. На Linux сверить скачанные файлы можно командой `sha256sum --check --ignore-missing SHA256SUMS`.
+
 ## Сайт ServaKov
 
 [Сайт фреймворка](site/) собран на самом ServaKov. Посмотрите [главную](site/pages/index.html.md), [общую оболочку](site/pages/template.html.md), [документацию](site/pages/docs/index.html.md) и [реализацию редактора](site/generated/components/playground.js). Редактор вызывает те же парсеры Kova, что и CLI, через WebAssembly. Он не отправляет набранный текст на сервер.
@@ -21,7 +35,11 @@ make website
 
 ### GitHub Pages
 
-Команда `make pages` собирает сайт и двуязычную галерею в `kova-out/pages/` с относительными ссылками. Для публикации перенесите содержимое этого каталога вместе с `.nojekyll` в корень ветки `gh-pages`. Исходники остаются в `master`. На статическом хостинге работают редактор, карусели, поиск, фильтры, избранное и переключение языка. Счётчик просмотров доступен при запуске демо с API.
+Команда `make pages` собирает сайт и галерею на трёх языках в `kova-out/pages/` с относительными ссылками. Для публикации перенесите содержимое этого каталога вместе с `.nojekyll` в корень ветки `gh-pages`. Исходники остаются в `master`. На статическом хостинге работают редактор, карусели, поиск, фильтры, избранное и переключение языка. Счётчик просмотров доступен при запуске демо с API.
+
+Сайт и галерея выбирают первый поддерживаемый язык из списка браузера. Для испанского открывается [аргентинская версия](https://usbashka.github.io/ServaKov/es-AR/), для английского — [английская](https://usbashka.github.io/ServaKov/en/). Основной язык и запасной вариант — русский. Прямые ссылки с префиксом языка сохраняют его. Тема следует настройкам системы и меняется вместе с ними. Ручной выбор сохраняется в браузере. В меню языка можно вернуть настройки браузера и системную тему.
+
+Команда `make release` на Linux x86-64 собирает все архивы в `kova-out/release-assets/` и проверяет архитектуру CLI и обработчиков. При сборке сайта `tools/package_site.py` копирует [общий скрипт настроек](demo/public/preferences.js) в `site/public/`. Для архива исходников используются файлы, добавленные в Git.
 
 ## Быстрый старт с готовым CLI
 
@@ -58,7 +76,7 @@ kova build --release
 ./kova-out/release/servakov dev demo
 ```
 
-С готовым CLI можно запустить исходники демо без компилятора командой `./servakov dev demo --static`. В этом режиме счётчик отключён. Откройте [галерею](http://127.0.0.1:3000/), [английскую версию](http://127.0.0.1:3000/en/), [Markdown](http://127.0.0.1:3000/index.md) и [llms.txt](http://127.0.0.1:3000/llms.txt).
+С готовым CLI можно запустить исходники демо без компилятора командой `./servakov dev demo --static`. В этом режиме счётчик отключён. Откройте [галерею](http://127.0.0.1:3000/), [английскую версию](http://127.0.0.1:3000/en/), [аргентинскую версию](http://127.0.0.1:3000/es-AR/), [Markdown](http://127.0.0.1:3000/index.md) и [llms.txt](http://127.0.0.1:3000/llms.txt).
 
 ### Что попробовать
 

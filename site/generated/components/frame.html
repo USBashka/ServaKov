@@ -1,21 +1,32 @@
+<script src="/preferences.js"></script>
 <header class="top">
   <div class="wrap bar">
-    <a class="brand" href="/"><img src="/favicon.svg" width="36" height="36" alt="">ServaKov</a>
-    <nav id="nav" aria-label="Основное меню">
-      <a href="/#how">Как работает</a><a href="/#example">Пример</a><!-- demo-link --><a href="/docs/">Документация</a><a href="/bench/">Скорость</a>
+    <a class="brand" href="{{home}}"><img src="/favicon.svg" width="36" height="36" alt="">ServaKov</a>
+    <nav id="nav" aria-label="{{meta.nav}}">
+      <a href="{{home}}#how">{{meta.how}}</a><a href="{{home}}#example">{{meta.example}}</a><!-- demo-link {{home}} {{meta.gallery}} --><a href="{{home}}docs/">{{meta.docs}}</a><a href="{{home}}bench/">{{meta.speed}}</a>
     </nav>
     <div class="actions">
-      <button class="icon" id="theme" aria-label="Тёмная тема" aria-pressed="false" title="Сменить тему"><svg><use href="/icons.svg#moon"/></svg></button>
-      <a class="button dark" href="/downloads/ServaKov-linux-x86_64.tar.gz" download title="Архив для Linux x86-64"><svg><use href="/icons.svg#download"/></svg>Скачать</a>
-      <button class="icon" id="menu" aria-label="Меню" aria-controls="nav" aria-expanded="false"><svg><use href="/icons.svg#menu"/></svg></button>
+      <div class="language">
+        <button aria-expanded="false" aria-label="{{meta.language}}" aria-controls="lang-list">{{lang}}<svg><use href="/icons.svg#chevron"/></svg></button>
+        <div class="popover" id="lang-list" hidden>
+          <a href="{{url.ru}}" lang="ru" hreflang="ru">Русский</a>
+          <a href="{{url.en}}" lang="en" hreflang="en">English</a>
+          <a href="{{url.es-AR}}" lang="es-AR" hreflang="es-AR">Español (Argentina)</a>
+          <a href="{{url.ru}}" id="auto-lang">{{meta.auto}}</a>
+          <button id="system-theme" hidden>{{meta.system}}</button>
+        </div>
+      </div>
+      <button class="icon" id="theme" aria-label="{{meta.theme}}" aria-pressed="false" title="{{meta.theme}}"><svg><use href="/icons.svg#moon"/></svg></button>
+      <a class="button dark" href="https://github.com/USBashka/ServaKov/releases/latest" aria-label="{{meta.download}}" title="{{meta.platforms}}"><svg><use href="/icons.svg#download"/></svg><span>{{meta.download}}</span></a>
+      <button class="icon" id="menu" aria-label="{{meta.menu}}" aria-controls="nav" aria-expanded="false"><svg><use href="/icons.svg#menu"/></svg></button>
     </div>
   </div>
 </header>
 <main class="wrap">{{content}}</main>
 <footer class="wrap foot">
-<a class="brand" href="/"><img src="/favicon.svg" width="28" height="28" alt="">ServaKov</a>
-<span>Сайт собран на ServaKov</span>
+<a class="brand" href="{{home}}"><img src="/favicon.svg" width="28" height="28" alt="">ServaKov</a>
+<span>{{meta.built}}</span>
 <a href="https://github.com/kovalang-org/kova/releases/tag/v0.3.2"><img src="/kova-version.svg" width="93" height="20" alt="Kova 0.3.2"></a>
-<nav aria-label="Ресурсы"><a href="{{md_url}}">Markdown</a><a href="/llms.txt">llms.txt</a><a href="/downloads/SKILL.md" download>SKILL.md</a><a href="/downloads/ServaKov-source.zip" download>Исходники <svg><use href="/icons.svg#download"/></svg></a></nav>
+<nav aria-label="{{meta.resources}}"><a href="{{md_url}}">Markdown</a><a href="/llms.txt">llms.txt</a><a href="/downloads/SKILL.md" download>SKILL.md</a><a href="/downloads/ServaKov-source.zip" download>{{meta.source}} <svg><use href="/icons.svg#download"/></svg></a></nav>
 </footer>
-<div id="toast" role="status" aria-live="polite"></div>
+<div id="toast" role="status" aria-live="polite" data-copy-label="{{meta.copy}}" data-success="{{meta.copied}}" data-failure="{{meta.copy_error}}"></div>

@@ -4,6 +4,9 @@ brand: Prostor
 favorites: Favorites
 language: Language
 menu: Menu
+auto: Browser language
+theme: Dark theme
+system: Use system theme
 ---
 {navigation}
 [Home]({{home}})

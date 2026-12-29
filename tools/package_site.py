@@ -31,6 +31,48 @@ def sources():
             yield name
 
 
+def native_archive(stage, platform_name, cli, worker):
+    """Include just the managed demo output and the two matching executables."""
+    suffix = ".exe" if platform_name.startswith("windows-") else ""
+    folder = stage / f"ServaKov-{platform_name}"
+    (folder / SKILL.parent).mkdir(parents=True)
+    shutil.copyfile(ROOT / SKILL, folder / SKILL)
+    command = folder / ("servakov" + suffix)
+    shutil.copyfile(cli, command)
+    command.chmod(0o755)
+    readme = (ROOT / "tools/release.md").read_text().replace("{target}", platform_name)
+    if suffix:
+        readme = readme.replace("```bash", "```powershell").replace("./servakov", ".\\servakov.exe")
+        readme = readme.replace("`servakov`", "`servakov.exe`").replace("views.worker", "views.worker.exe")
+    (folder / "README.md").write_text(readme)
+    credits = (ROOT / "demo/CREDITS.md").read_text().replace("](public/", "](dist/public/")
+    (folder / "CREDITS.md").write_text(credits)
+    dist = ROOT / "demo/dist"
+    names = []
+    for name in (dist / ".servakov-files").read_text().splitlines():
+        if name == "api/views.worker":
+            src = worker
+            name += suffix
+        elif name.startswith("public/") and ".." not in Path(name).parts:
+            src = dist / name
+        else:
+            raise ValueError(f"Unexpected output {name}")
+        target = folder / "dist" / name
+        target.parent.mkdir(exist_ok=True, parents=True)
+        shutil.copyfile(src, target)
+        target.chmod(0o755 if name.startswith("api/") else 0o644)
+        names.append(name)
+    if "api/views.worker" + suffix not in names:
+        raise ValueError("Build the demo with its views worker before packaging")
+    (folder / "dist/.servakov-files").write_text("".join(f"{name}\n" for name in names))
+    if suffix:
+        return Path(shutil.make_archive(str(folder), "zip", folder.parent, folder.name))
+    path = stage / (folder.name + ".tar.gz")
+    with tarfile.open(path, "w:gz") as archive:
+        archive.add(folder, arcname=folder.name)
+    return path
+
+
 def package():
     if platform.system() != "Linux" or platform.machine() != "x86_64":
         raise RuntimeError("The website offers a Linux x86-64 download. Package it on Linux x86-64.")
@@ -38,6 +80,7 @@ def package():
     if Path("src/workers.kova") not in files:
         raise RuntimeError("Use a complete checkout or source release")
     OUT.mkdir(exist_ok=True, parents=True)
+    shutil.copyfile(ROOT / "demo/public/preferences.js", ROOT / "site/public/preferences.js")
     with tempfile.TemporaryDirectory(dir=ROOT / "kova-out") as temp:
         stage = Path(temp)
         with zipfile.ZipFile(stage / "ServaKov-source.zip", "w", zipfile.ZIP_DEFLATED) as archive:
@@ -49,26 +92,8 @@ def package():
                 if path.is_relative_to("benchmarks/http"):
                     archive.write(ROOT / path, path.relative_to("benchmarks"))
             archive.write(ROOT / "site/public/results.json", "http/results.json")
-        folder = stage / "ServaKov-linux-x86_64"
-        (folder / SKILL.parent).mkdir(parents=True)
-        shutil.copyfile(ROOT / SKILL, folder / SKILL)
         shutil.copyfile(ROOT / SKILL, stage / SKILL.name)
-        shutil.copy2(CLI, folder / "servakov")
-        (folder / "servakov").chmod(0o755)
-        (folder / "README.md").write_text((ROOT / "tools/release.md").read_text())
-        credits = (ROOT / "demo/CREDITS.md").read_text().replace("](public/", "](dist/public/")
-        (folder / "CREDITS.md").write_text(credits)
-        dist = ROOT / "demo/dist"
-        manifest = dist / ".servakov-files"
-        for name in manifest.read_text().splitlines():
-            if not name.startswith(("public/", "api/")) or ".." in Path(name).parts:
-                raise ValueError(f"Unexpected output {name}")
-            target = folder / "dist" / name
-            target.parent.mkdir(exist_ok=True, parents=True)
-            shutil.copy2(dist / name, target)
-        shutil.copy2(manifest, folder / "dist/.servakov-files")
-        with tarfile.open(stage / (folder.name + ".tar.gz"), "w:gz") as archive:
-            archive.add(folder, arcname=folder.name)
+        native_archive(stage, "linux-x86_64", CLI, ROOT / "demo/dist/api/views.worker")
         for file in stage.iterdir():
             if file.is_file():
                 file.replace(OUT / file.name)

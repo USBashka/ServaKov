@@ -39,7 +39,7 @@ def gallery(browser, temp):
     deployment = demo(temp / "site")
     with server(deployment) as port:
         origin = f"http://127.0.0.1:{port}"
-        page = browser.new_page(viewport={"width": 1366, "height": 900}, reduced_motion="reduce")
+        page = browser.new_page(locale="ru-RU", viewport={"width": 1366, "height": 900}, reduced_motion="reduce")
         errors, external = [], []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("request", lambda r: None if r.url.startswith(origin) else external.append(r.url))
@@ -69,7 +69,7 @@ def gallery(browser, temp):
         expect(page.locator(".card:visible")).to_have_count(1)
         page.reload()
         expect(page.locator(".card:visible")).to_have_count(1)
-        page.locator(".language button").click()
+        page.locator(".language > button").click()
         page.get_by_text("English").click()
         expect(page.locator(".card:visible strong")).to_have_text("Moraine Lake")
         page.locator(".card:visible .love").click()
@@ -87,7 +87,7 @@ def gallery(browser, temp):
         page.locator("dialog .close").click()
         page.locator("#links").get_by_text("About").click()
         expect(page.locator("article.story h1")).to_have_text("About the project")
-        page.locator(".language button").click()
+        page.locator(".language > button").click()
         page.get_by_text("Русский").click()
         expect(page.locator("article.story h1")).to_have_text("О проекте")
         page.locator(".wordmark").click()
@@ -115,7 +115,7 @@ def reload_page(browser, temp):
     site = temp / "plain"
     cli("init", site)
     with server(site, dev=True) as port:
-        page = browser.new_page()
+        page = browser.new_page(locale="ru-RU")
         page.goto(f"http://127.0.0.1:{port}")
         expect(page.locator("h1")).to_have_text("Привет, мир!")
         write(site / "pages/index.html.md", "# Правка из редактора")
@@ -127,7 +127,7 @@ def reload_page(browser, temp):
 
 def carousel(browser):
     with server(ROOT / "site/dist") as port:
-        page = browser.new_page(viewport={"width":390, "height":844},
+        page = browser.new_page(locale="ru-RU", viewport={"width":390, "height":844},
                                 has_touch=True, reduced_motion="no-preference")
         photos, errors = [], []
         page.on("pageerror", lambda e: errors.append(str(e)))
@@ -182,7 +182,7 @@ def carousel(browser):
 def framework(browser):
     with server(ROOT / "site/dist") as port:
         origin = f"http://127.0.0.1:{port}"
-        page = browser.new_page(viewport={"width": 1366, "height": 940}, reduced_motion="reduce")
+        page = browser.new_page(locale="ru-RU", viewport={"width": 1366, "height": 940}, reduced_motion="reduce")
         page.set_default_timeout(5000)
         errors, external = [], []
         page.on("pageerror", lambda e: errors.append(str(e)))
@@ -257,7 +257,7 @@ def github_pages(browser, temp):
     assert (public / "ServaKov/.nojekyll").is_file()
     with server(deployment, static=True) as port:
         base = f"http://127.0.0.1:{port}/ServaKov/"
-        page = browser.new_page(reduced_motion="reduce")
+        page = browser.new_page(locale="ru-RU", reduced_motion="reduce")
         page.set_default_timeout(5000)
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
@@ -283,16 +283,90 @@ def github_pages(browser, temp):
         expect(page.locator("#photo-title")).to_have_text("Остров Скай")
         expect(page.locator(".views")).to_be_hidden()
         page.keyboard.press("Escape")
-        page.locator(".language button").click()
+        page.locator(".language > button").click()
         page.get_by_text("English").click()
         expect(page).to_have_url(base + "demo/en/")
         page.locator("#links").get_by_text("About").click()
         expect(page).to_have_url(base + "demo/en/about/")
         page.locator("footer").get_by_role("link", name="ServaKov", exact=True).click()
-        expect(page).to_have_url(base)
+        expect(page).to_have_url(base + "en/")
         assert not errors, errors
         page.close()
         print("PASS  Pages subdirectory, badge, gallery, WASM and navigation without API")
+        preferences(browser, base)
+
+
+def preferences(browser, base):
+    page = browser.new_page(locale="es-MX", color_scheme="dark", reduced_motion="reduce")
+    page.set_default_timeout(5000)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("response", lambda r: errors.append(r.url) if r.status >= 400 else None)
+    page.goto(base + "?test=1#example")
+    expect(page).to_have_url(base + "es-AR/?test=1#example")
+    expect(page.locator("html")).to_have_attribute("lang", "es-AR")
+    expect(page.locator(".output h1")).to_have_text("Viaje a la montaña")
+    page.locator("[data-view=html]").click()
+    expect(page.locator(".output pre")).to_contain_text('<html lang="es-AR">')
+    page.locator("[data-view=preview]").click()
+    page.get_by_role("button", name="Foto siguiente").click()
+    expect(page.locator(".slides img")).to_have_attribute("alt", "En el paso de montaña")
+    expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+    page.emulate_media(color_scheme="light")
+    expect(page.locator("html")).to_have_attribute("data-theme", "light")
+    page.locator("#theme").click()
+    page.locator(".hint a").click()
+    expect(page).to_have_url(base + "es-AR/docs/#componentes-y-traducciones")
+    expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+    page.locator(".language > button").click()
+    page.locator("#lang-list [hreflang=en]").click()
+    expect(page).to_have_url(base + "en/docs/#components-and-translations")
+    page.goto(base + "bench/")
+    expect(page).to_have_url(base + "en/bench/")
+    expect(page.locator(".charts h3").last).to_have_text("API writes")
+    page.locator("#nav").get_by_text("Gallery").click()
+    expect(page).to_have_url(base + "demo/en/")
+    expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+    page.locator(".language > button").click()
+    page.locator("#system-theme").click()
+    expect(page.locator("html")).to_have_attribute("data-theme", "light")
+    page.locator(".actions .love").click()
+    page.locator(".saved-link").click()
+    page.locator(".language > button").click()
+    page.locator("#auto-lang").click()
+    expect(page).to_have_url(base + "demo/es-AR/#favorites")
+    expect(page.locator(".card:visible strong")).to_have_text("Lago Moraine")
+    page.locator(".card:visible .show").click()
+    expect(page.locator("#photo-title")).to_have_text("Lago Moraine")
+    page.keyboard.press("Escape")
+    page.locator(".language > button").click()
+    page.locator("#lang-list [hreflang=ru]").click()
+    expect(page).to_have_url(base + "demo/#favorites")
+    page.reload()
+    expect(page.locator(".card:visible strong")).to_have_text("Озеро Морейн")
+    page.goto(base + "es-AR/")
+    expect(page.locator(".output h1")).to_have_text("Viaje a la montaña")
+    for path in ("es-AR/", "es-AR/docs/", "es-AR/bench/", "demo/es-AR/", "en/", "demo/en/"):
+        page.goto(base + path)
+        page.evaluate("document.fonts.ready")
+        for width in (320, 390, 768, 1051, 1280):
+            page.set_viewport_size({"width":width, "height":880})
+            page.wait_for_function("document.documentElement.scrollWidth <= innerWidth", timeout=1500)
+            assert page.evaluate("""() => {
+                const bar = document.querySelector('.bar, .masthead');
+                return [...bar.children].every(el => el.getBoundingClientRect().right <= innerWidth);
+            }"""), (path, width)
+    assert not errors, errors
+    page.close()
+    page = browser.new_page(locale="en-GB")
+    page.add_init_script("Object.defineProperty(window, 'localStorage', {get(){throw Error('disabled')}})")
+    page.goto(base + "demo/about/")
+    expect(page).to_have_url(base + "demo/en/about/")
+    page.locator(".language > button").click()
+    page.locator("#lang-list [hreflang=ru]").click()
+    expect(page.locator("article h1")).to_have_text("О проекте")
+    page.close()
+    print("PASS  language and theme detection, overrides, translated links, dark mode and storage fallback")
 
 
 if __name__ == "__main__":

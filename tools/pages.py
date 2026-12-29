@@ -13,10 +13,12 @@ def markup(text, path, gallery):
     prefix = "../" * (len(path.parts) - 1) or "./"
     if path.suffix == ".html":
         if gallery:
+            locale = re.search(r'<html lang="([^"]+)">', text)[1]
+            home = "" if locale == "ru" else locale + "/"
             text = text.replace("<html lang=", "<html data-static lang=", 1)
-            text = text.replace("</footer>", f'<a href="{prefix}../">ServaKov</a></footer>')
+            text = text.replace("</footer>", f'<a href="{prefix}../{home}">ServaKov</a></footer>')
         else:
-            text = text.replace("<!-- demo-link -->", '<a href="/demo/">Галерея</a>')
+            text = re.sub(r"<!-- demo-link (/\S*) (.*?) -->", r'<a href="/demo\1">\2</a>', text)
         return re.sub(r"""(\b(?:href|src)=["'])/(?!/)""", lambda m: m[1]+prefix, text)
     fenced = False
     result = []

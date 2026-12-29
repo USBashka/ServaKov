@@ -1,5 +1,8 @@
+<script src="/preferences.js"></script>
 <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
   <symbol id="heart" viewBox="0 0 24 24"><path d="M20.8 4.9a5.5 5.5 0 0 0-7.8 0L12 6l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.3a5.5 5.5 0 0 0 0-7.8Z"/></symbol>
+  <symbol id="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></symbol>
+  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
   <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5C6.5 7 6.5 17 12 21.5 17.5 17 17.5 7 12 2.5Z"/></symbol>
   <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
@@ -39,8 +42,12 @@
       <div class="popover" id="lang-list" hidden>
         <a href="{{url.ru}}" lang="ru" hreflang="ru">Русский</a>
         <a href="{{url.en}}" lang="en" hreflang="en">English</a>
+        <a href="{{url.es-AR}}" lang="es-AR" hreflang="es-AR">Español (Argentina)</a>
+        <a href="{{url.ru}}" id="auto-lang">{{meta.auto}}</a>
+        <button id="system-theme" hidden>{{meta.system}}</button>
       </div>
     </div>
+    <button id="theme" aria-pressed="false" title="{{meta.theme}}" aria-label="{{meta.theme}}"><svg class="icon"><use href="#moon"/></svg></button>
     <button class="menu-button" aria-label="{{meta.menu}}" aria-expanded="false" aria-controls="links">
       <svg class="icon"><use href="#menu"/></svg>
     </button>
