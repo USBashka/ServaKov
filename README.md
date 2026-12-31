@@ -1,6 +1,6 @@
 # ServaKov
 
-[![Kova 0.3.2](site/public/kova-version.svg)](https://github.com/kovalang-org/kova/releases/tag/v0.3.2)
+[![Kova 0.4.0](site/public/kova-version.svg)](https://github.com/kovalang-org/kova/releases/tag/v0.4.0)
 
 Веб-фреймворк на Kova для сайтов из `.html.md`. Автор редактирует Markdown в `pages/`. Внешний агент читает [SKILL.md](.agents/skills/servakov/SKILL.md) и готовит компоненты, переводы и обработчики в `generated/`. Обычная страница собирается сразу. В ServaKov нет встроенного агента, клиента LLM и фоновых запросов к провайдерам.
 
@@ -16,7 +16,7 @@
 | macOS 15+ | — | [Apple Silicon](https://github.com/USBashka/ServaKov/releases/latest/download/ServaKov-macos-arm64.tar.gz) |
 | Windows 11+ | [ZIP](https://github.com/USBashka/ServaKov/releases/latest/download/ServaKov-windows-x86_64.zip) | [ZIP](https://github.com/USBashka/ServaKov/releases/latest/download/ServaKov-windows-arm64.zip) |
 
-Kova 0.3.2 также поддерживает Windows Server 2025+ на x86-64. Сборки Windows поставляются без цифровой подписи, сборка macOS без нотариального заверения Apple. Версия компилятора не поддерживает выпуск бинарников для Intel Mac.
+Kova 0.4.0 также поддерживает Windows Server 2025+ на x86-64. Сборки Windows поставляются без цифровой подписи, сборка macOS без нотариального заверения Apple. Версия компилятора не поддерживает выпуск бинарников для Intel Mac.
 
 Для браузера скачайте [библиотеку WebAssembly](https://github.com/USBashka/ServaKov/releases/latest/download/ServaKov-browser-wasm.zip) с [примером использования](tools/wasm.md). [SHA256SUMS](https://github.com/USBashka/ServaKov/releases/latest/download/SHA256SUMS) содержит контрольные суммы шести архивов. На Linux сверить скачанные файлы можно командой `sha256sum --check --ignore-missing SHA256SUMS`.
 
@@ -84,6 +84,14 @@ kova build --release
 2. Отметьте фотографию сердечком, откройте «Избранное» и смените язык. Выбор сохраняется в браузере.
 3. Примените фильтр «Озёра» и поищите «Италия». Карточки строятся из списка в [русском исходнике](demo/pages/index.html.md).
 4. Посмотрите [подробности проекта](http://127.0.0.1:3000/about/). У этой страницы есть [вложенный шаблон](demo/pages/about/template.html.md) и [общая шапка](demo/pages/template.html.md).
+
+В Windows перед заменой исполняемого файла работающего обработчика остановите сервер. После сборки запустите его снова. Статические страницы можно пересобирать во время работы сервера.
+
+## Markdown и llms.txt
+
+Для страницы `/about/` доступны `/about.md`, `/about/index.md` и запрос к `/about/` с заголовком `Accept: text/markdown`. Оба файла входят в статическую сборку. Для главной страницы используйте `/index.md`, для главной на английском — `/en/index.md`. Файл из `public/` сохраняет приоритет, если он занимает короткий адрес.
+
+В `/llms.txt` каждая страница встречается один раз. Сборщик берёт английскую версию (`en`), а при отсутствии готового перевода использует основной язык проекта.
 
 ## Свой сайт
 

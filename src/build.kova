@@ -190,14 +190,25 @@ fn (p: Project).pages(out: mut Output, force: bool, io: std::Io) !std::IoError {
             let route: String = p.route(file, lang)
             let layers: List<String> = p.layers(file, lang)
             let page: Page = try p.cached_page(layers, links, lang, seed, force, mut out, io)
-            let title: String = one_line(page.title).replace_all("[", "\\[").replace_all("]", "\\]")
-            index->append(
-                "- [${title} (${lang})](${p.config.base_url.trim_suffix("/")}${item.value}index.md)",
-            )
-            if page.description.len() > 0 {
-                index->append(" — ${one_line(page.description)}")
+            // Keep the original route for home pages and any user-supplied Markdown asset.
+            var md_link = "${item.value}index.md"
+            let alias = "public/${route.trim_suffix("/")}.md"
+            if route != p.prefix(lang) && !out.files.contains(alias) {
+                try out->add(alias.clone(), page.md.clone(), io)
+                md_link = "${item.value.trim_suffix("/")}.md"
             }
-            index->append("\n")
+            if lang == "en" || (!links.contains("en") && lang == p.config.lang) {
+                let title: String = (
+                    one_line(page.title)
+                    .replace_all("[", "\\[")
+                    .replace_all("]", "\\]")
+                )
+                index->append("- [${title}](${p.config.base_url.trim_suffix("/")}${md_link})")
+                if page.description.len() > 0 {
+                    index->append(" — ${one_line(page.description)}")
+                }
+                index->append("\n")
+            }
             try out->add("public/${route}index.html", page.html.clone(), io)
             try out->add("public/${route}index.md", page.md.clone(), io)
         }

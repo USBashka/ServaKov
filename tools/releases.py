@@ -76,7 +76,7 @@ def package():
         })
         hashes = [f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n"
                   for path in sorted(artifacts.iterdir())]
-        (artifacts / "SHA256SUMS").write_text("".join(hashes))
+        (artifacts / "SHA256SUMS").write_text("".join(hashes), newline="\n")
         if DEST.exists():
             if not (DEST / "SHA256SUMS").is_file() or DEST.is_symlink():
                 raise RuntimeError(f"Unexpected release directory: {DEST}")

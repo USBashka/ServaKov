@@ -105,4 +105,4 @@ The builder stores results in `.servakov/` and rebuilds only affected pages. Use
 
 For a standalone server, copy the CLI and the entire `dist/` directory, preserving executable permissions. For static hosting, run `./servakov build mysite --static --strict` and publish only the contents of `dist/public/`.
 
-Access any page as `index.md` or request it with the `Accept: text/markdown` header. See [this document in Markdown](/en/docs/index.md) and [the page index](/llms.txt).
+Open the [short Markdown URL](/en/docs.md) or the [full URL](/en/docs/index.md) for this page. You can also request the page with the `Accept: text/markdown` header. The English home page uses `/en/index.md`. The [page index](/llms.txt) lists each page once in English, falling back to the primary language if a translation is missing.

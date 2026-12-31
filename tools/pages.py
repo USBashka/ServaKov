@@ -45,7 +45,7 @@ def stage(project, target):
         if ".." in path.parts or not src.resolve().is_relative_to(public.resolve()):
             raise ValueError(f"Unexpected output {name}")
         dest.parent.mkdir(parents=True, exist_ok=True)
-        if path.suffix == ".html" or path.name in ("llms.txt", "index.md"):
+        if path.suffix == ".html" or path.name == "llms.txt" or path.suffix == ".md":
             dest.write_text(markup(src.read_text(), path, project == "demo"))
         else:
             shutil.copyfile(src, dest)

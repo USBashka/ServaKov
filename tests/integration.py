@@ -5,6 +5,7 @@ import contextlib
 import hashlib
 import http.client
 import json
+import os
 from pathlib import Path
 import shutil
 import socket
@@ -14,7 +15,8 @@ import time
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-CLI = ROOT / "kova-out/release/servakov"
+SUFFIX = ".exe" if os.name == "nt" else ""
+CLI = ROOT / ("kova-out/release/servakov" + SUFFIX)
 
 
 def cli(action, folder, *options, succeeds=True, isolated=False):
@@ -66,6 +68,8 @@ def server(folder, dev=False, static=False, options=()):
         port = sock.getsockname()[1]
     # Neither the production server nor the static development server needs tools.
     env = {"PATH": ""}
+    if os.name == "nt":
+        env.update(SystemRoot=os.environ["SystemRoot"], TEMP=tempfile.gettempdir(), TMP=tempfile.gettempdir())
     args = [CLI, "dev" if dev else "serve", folder, "--port", str(port)]
     if static:
         args.append("--static")
@@ -80,6 +84,9 @@ def server(folder, dev=False, static=False, options=()):
         finally:
             process.terminate()
             process.wait(timeout=12)
+            if os.name == "nt":
+                # TerminateProcess returns before all child image handles close.
+                time.sleep(0.2)
 
 
 def demo(folder):
@@ -192,9 +199,16 @@ fn handle(line: String, io: std::Io) String!std::IoError {
                 self.assertNotEqual(pid, new_pid)
                 pid = new_pid
             write(handler, worker.replace('"version":1', '"version":2'))
+            if os.name != "nt":
+                cli("build", root)
+                wait_for(lambda: read()["version"] == 2)
+                self.assertNotEqual(read()["pid"], pid)
+        if os.name == "nt":
+            # Windows locks active executable images. Rebuild after the worker exits.
             cli("build", root)
-            wait_for(lambda: read()["version"] == 2)
-            self.assertNotEqual(read()["pid"], pid)
+            with server(root) as port:
+                self.assertEqual(read()["version"], 2)
+                self.assertNotEqual(read()["pid"], pid)
         with server(root, options=("--workers", "2")) as port:
             pool = [json.loads(request(port, endpoint)[2])["pid"] for _ in range(6)]
             self.assertEqual(len(set(pool)), 2)
@@ -245,7 +259,7 @@ fn main(io: std::Io) !std::IoError { try stdout::print("42", io) }
         before = fingerprint(root / "pages"), fingerprint(root / "generated")
         self.assertIn("--static", cli("build", root, isolated=True, succeeds=False))
         self.assertIn("6 built", cli("build", root, "--static", "--strict", isolated=True))
-        self.assertFalse((root / "dist/api/views.worker").exists())
+        self.assertFalse((root / ("dist/api/views.worker" + SUFFIX)).exists())
         self.assertIn("Moraine Lake", (root / "dist/public/en/index.html").read_text())
         self.assertIn("Галерея", (root / "dist/public/index.md").read_text())
         self.assertIn("Lago Moraine", (root / "dist/public/es-AR/index.md").read_text())
@@ -262,12 +276,32 @@ fn main(io: std::Io) !std::IoError { try stdout::print("42", io) }
             self.assertEqual(json.loads(request(port, endpoint, "POST")[2]), {"views": 1})
         with server(dist, static=True) as port:
             self.assertEqual(request(port, endpoint)[0], 404)
-        self.assertTrue((dist / "api/views.worker").is_file())
+        self.assertTrue((dist / ("api/views.worker" + SUFFIX)).is_file())
         self.assertIn("api 0 built, 0 cached", cli("build", root, "--static", isolated=True))
-        self.assertFalse((dist / "api/views.worker").exists())
+        self.assertFalse((dist / ("api/views.worker" + SUFFIX)).exists())
         self.assertIn("api 0 built, 1 cached", cli("build", root))
         with server(dist) as port:
             self.assertEqual(json.loads(request(port, endpoint)[2]), {"views": 1})
+
+    def test_markdown_aliases_and_fallback(self):
+        root = self.root
+        cli("init", root)
+        write(root / "pages/guides/start/index.html.md", "# Start")
+        write(root / "pages/news.html.md", "# News")
+        write(root / "public/news.md", "Handwritten")
+        write(root / "servakov.json", '{"lang":"de","languages":["en"]}')
+        cli("build", root)
+        public = root / "dist/public"
+        self.assertEqual((public / "news.md").read_text(), "Handwritten")
+        self.assertEqual((public / "guides/start.md").read_bytes(),
+                         (public / "guides/start/index.md").read_bytes())
+        index = (public / "llms.txt").read_text()
+        self.assertIn("[Start](/guides/start.md)", index)
+        self.assertIn("[News](/news/index.md)", index)
+        self.assertNotIn("/en/", index)
+        (root / "pages/guides/start/index.html.md").unlink()
+        cli("build", root)
+        self.assertFalse((public / "guides/start.md").exists())
 
     def test_build(self):
         root = self.root
@@ -390,7 +424,7 @@ unit: page
         self.assertIn("api 0 built, 1 cached", cli("build", root))
         write(source, handler.replace('"1"', '"2"'))
         self.assertIn("pages 0 built, 1 cached   api 1 built", cli("build", root))
-        binary = root / "dist/api/ping"
+        binary = root / ("dist/api/ping" + SUFFIX)
         self.assertEqual(subprocess.check_output([binary]), b"2")
         write(source, "bad Kova")
         write(root / "pages/index.html.md", "unpublished")
@@ -402,7 +436,12 @@ unit: page
         dist = demo(self.root)
         deployed = self.root.parent / "deployment"
         dist.rename(deployed)
-        (deployed / "public/escape").symlink_to(self.root / "pages")
+        escape = deployed / "public/escape"
+        if os.name == "nt":
+            import _winapi
+            _winapi.CreateJunction(str(self.root / "pages"), str(escape))
+        else:
+            escape.symlink_to(self.root / "pages")
         with server(deployed) as port:
             status, headers, body = request(port, "/")
             self.assertEqual(status, 200)
@@ -418,7 +457,15 @@ unit: page
             self.assertEqual(md[2], request(port, "/en/index.md")[2])
             self.assertTrue(md[2].startswith(b"# Gallery"))
             self.assertNotIn(b"{gallery}", md[2])
-            self.assertIn(b"/en/about/index.md", request(port, "/llms.txt")[2])
+            index = request(port, "/llms.txt")[2]
+            self.assertIn(b"/en/about.md", index)
+            self.assertEqual(index.count(b"\n- ["), 2)
+            self.assertNotIn(b"/es-AR/", index)
+            for prefix in ("", "/en", "/es-AR"):
+                short = request(port, prefix + "/about.md")
+                self.assertEqual(short[0], 200)
+                self.assertIn("text/markdown", short[1]["content-type"])
+                self.assertEqual(short[2], request(port, prefix + "/about/index.md")[2])
             for path in ["/__servakov/version", "/pages/index.html.md", "/escape/index.html.md",
                          "/%2E%2E/api/views", "/a%2f..%2fapi%2fviews", "/.servakov-files",
                          "/api/absent", "/data/views/16.txt", "/index.html.md"]:

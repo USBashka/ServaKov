@@ -105,4 +105,4 @@ ServaKov guarda los resultados en `.servakov/` y solo vuelve a generar las pági
 
 Para usar un servidor independiente, copiá la CLI y toda la carpeta `dist/` con sus permisos de ejecución. Para un hosting estático, ejecutá `./servakov build mysite --static --strict` y publicá solo el contenido de `dist/public/`.
 
-Podés leer cada página como `index.md` o pedirla con la cabecera `Accept: text/markdown`. Mirá [este documento en Markdown](/es-AR/docs/index.md) y [el listado de páginas](/llms.txt).
+Podés consultar la [URL corta](/es-AR/docs.md) o la [URL completa](/es-AR/docs/index.md) de esta página en Markdown. También podés pedir la página con la cabecera `Accept: text/markdown`. Para la portada en español usá `/es-AR/index.md`. El [índice](/llms.txt) incluye cada página una sola vez en inglés o, si falta la traducción, en el idioma principal del sitio.

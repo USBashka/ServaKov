@@ -54,13 +54,21 @@ class Release(unittest.TestCase):
                         self.assertEqual(bundle.extractfile(prefix + SKILL).read(), (ROOT / SKILL).read_bytes())
 
     def test_packaged_cli(self):
-        arch = {"aarch64": "arm64", "arm64": "arm64", "x86_64": "x86_64"}[platform.machine()]
-        target = ("macos" if platform.system() == "Darwin" else "linux") + "-" + arch
-        with tempfile.TemporaryDirectory() as tmp, tarfile.open(ASSETS / filename(target)) as bundle:
-            cli = Path(tmp) / "servakov"
-            member = bundle.getmember(f"ServaKov-{target}/servakov")
-            cli.write_bytes(bundle.extractfile(member).read())
-            cli.chmod(member.mode)
+        arch = {"amd64": "x86_64", "aarch64": "arm64", "arm64": "arm64", "x86_64": "x86_64"}[platform.machine().lower()]
+        system = {"Darwin": "macos", "Windows": "windows", "Linux": "linux"}[platform.system()]
+        target = system + "-" + arch
+        with tempfile.TemporaryDirectory() as tmp:
+            archive = ASSETS / filename(target)
+            if system == "windows":
+                cli = Path(tmp) / "servakov.exe"
+                with zipfile.ZipFile(archive) as bundle:
+                    cli.write_bytes(bundle.read(f"ServaKov-{target}/servakov.exe"))
+            else:
+                cli = Path(tmp) / "servakov"
+                with tarfile.open(archive) as bundle:
+                    member = bundle.getmember(f"ServaKov-{target}/servakov")
+                    cli.write_bytes(bundle.extractfile(member).read())
+                    cli.chmod(member.mode)
 
             def run(*args):
                 return subprocess.check_output([cli, *args], cwd=tmp, text=True, env={"PATH": ""}, timeout=15)

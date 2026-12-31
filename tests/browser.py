@@ -269,7 +269,7 @@ def github_pages(browser, temp):
         expect(page.locator(".output h1")).to_have_text("Путешествие в горы")
         page.locator(".slides .next").click()
         expect(page.locator(".slides img")).to_have_attribute("src", "/ServaKov/pass.webp")
-        assert page.get_by_alt_text("Kova 0.3.2").evaluate("img => img.naturalWidth === 93")
+        assert page.get_by_alt_text("Kova 0.4.0").evaluate("img => img.naturalWidth === 93")
         for width in (320, 390, 820, 830, 1024, 1366):
             page.set_viewport_size({"width":width, "height":920})
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
